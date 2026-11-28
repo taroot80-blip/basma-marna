@@ -297,6 +297,12 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public boolean bioOn() { return BioWatch.enabled(MainActivity.this); }
+
+        @JavascriptInterface
+        public void openBio() { open(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); }
+
+        @JavascriptInterface
         public void openUsage() {
             open(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS));
         }

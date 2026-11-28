@@ -713,7 +713,7 @@ document.addEventListener("DOMContentLoaded",basmaPaintTheme);
     <p class="muted" style="text-align:center;margin:0">لملاحظاتكم واقتراحاتكم، راسلوني على البريد:</p>
     <a class="mail" href="mailto:taroot80@gmail.com?subject=%D9%85%D9%84%D8%A7%D8%AD%D8%B8%D8%A7%D8%AA%20%D8%B9%D9%84%D9%89%20%D8%A8%D8%B5%D9%85%D8%AA%D9%8A%20%D8%A7%D9%84%D9%85%D8%B1%D9%86%D8%A9">taroot80@gmail.com</a>
     <div class="row"><a class="btn primary" style="flex:2;text-decoration:none" href="mailto:taroot80@gmail.com?subject=%D9%85%D9%84%D8%A7%D8%AD%D8%B8%D8%A7%D8%AA%20%D8%B9%D9%84%D9%89%20%D8%A8%D8%B5%D9%85%D8%AA%D9%8A%20%D8%A7%D9%84%D9%85%D8%B1%D9%86%D8%A9">✉️ أرسل ملاحظة</a><button class="btn ghost" style="flex:1" id="copyMail">انسخ البريد</button></div>
-    <p class="muted" style="text-align:center;margin:12px 0 4px;font-size:13px">تطبيق مستقل للمساعدة، غير تابع لوزارة التربية · لا يجمع أي بيانات<br>almaateeq.com/basma · الإصدار 2.9.20</p>
+    <p class="muted" style="text-align:center;margin:12px 0 4px;font-size:13px">تطبيق مستقل للمساعدة، غير تابع لوزارة التربية · لا يجمع أي بيانات<br>almaateeq.com/basma · الإصدار 2.9.21</p>
     <button class="btn ghost wide" data-close style="margin-top:8px">إغلاق</button>
   </div>
 </div>
@@ -977,7 +977,10 @@ function nativeSync(){if(!N)return;try{N.setConfig(JSON.stringify(C()))}catch(e)
   try{const n=JSON.parse(N.getDay(dkey())||"{}"),d=today();
     if(n.in!=null&&(d.in==null||d.est)){d.in=n.in;delete d.est}
     else if(d.in==null&&n.lo!=null){d.est={lo:n.lo,hi:n.hi!=null?n.hi:n.lo};d.in=d.est.hi}
-    if(n.pres!=null&&d.pres==null)d.pres=n.pres;if(n.out!=null&&d.out==null)d.out=n.out;save()}catch(e){}}
+    if(n.pres!=null&&d.pres==null)d.pres=n.pres;if(n.out!=null&&d.out==null)d.out=n.out;save();
+    /* بصمة حضور رصدها استشعار تطبيق الوزارة: تمرّ بقواعد الحضور (التأخير أو الاستئذان الصباحي) */
+    if(n.bioIn!=null&&(d.in==null||d.est)&&!d.bioDone){d.bioDone=1;delete d.est;d.in=null;save();setTimeout(()=>{setPunch(n.bioIn);toast("🖐️ رُصدت بصمة حضورك من تطبيق الوزارة "+fmt(n.bioIn))},400)}
+  }catch(e){}}
 /* النشرة 40/2024: بصمة التواجد بعد نافذتها تُحسب مدتها من انقضاء الساعتين حتى البصمة ضمن التأخير الشهري */
 function presLate(d,dk){if(d.in==null||d.pres==null)return 0;const P=plan(d.in,d.est,d.cfg,dk);if(P.exempt||d.pres<=P.pe+0.02)return 0;return Math.max(0,Math.round(d.pres-(P.ps-1)))}
 function lateUsed(k){const c=C();let s=0;for(const [dk,d] of Object.entries(S.days)){if(ym(dk)!==ym(k)||d.in==null)continue;if(!(d.cfg&&d.cfg.mode==="perm"))s+=Math.max(0,Math.round(d.in-c.graceEnd));s+=presLate(d,dk)}return s}
@@ -1336,6 +1339,10 @@ function renderRules(){
   <div class="card"><h3>🔘 المظهر</h3>
   <p class="muted" style="text-align:center">اختر شكل التطبيق، ولا يتغير شيء من بياناتك أو مواعيدك.</p>
   <div class="row themeRow" style="margin-top:8px"><button class="btn ghost" data-theme-set="light">☀️ فاتح (تسويق)</button><button class="btn ghost" data-theme-set="dark">🌙 داكن (الأصلي)</button></div></div>
+  ${N&&window.Native&&Native.bioOn?`<div class="card biocard"><h3>🖐️ استشعار بصمة الوزارة</h3>
+  <p class="muted">يرصد التطبيق نافذة البصمة داخل تطبيق الوزارة: الأولى بصمة فتح التطبيق فتُتجاهل، والثانية بصمة أخذ الصورة فيُسجَّل وقتها بالثانية في خانتها (الحضور أو التواجد أو الانصراف)، فإن ظهرت ثالثة اعتُمد وقتها. لا يقرأ غير تطبيق الوزارة، ولا يرسل شيئًا خارج الهاتف.</p>
+  <div class="row" style="margin-top:8px"><button class="btn ${Native.bioOn()?"primary":"ghost"}" style="flex:1" id="bioBtn">${Native.bioOn()?"✅ الاستشعار مُفعَّل":"🖐️ فعّل الاستشعار من الإعدادات"}</button></div>
+  <p class="muted" style="font-size:12px">في صفحة «إمكانية الوصول» اختر «استشعار بصمة الوزارة» ثم شغّله.</p></div>`:""}
   <div class="card bellcard"><h3>🔔 جرس الهاتف القوي</h3>
   <p class="muted" style="text-align:center">${N?"عند كل تنبيه بصمة يرن الهاتف بنغمة المنبّه بأعلى صوت مع اهتزاز قوي، ولا يُسكته زر الصوت ولا سحب الإشعار ولا فتح التطبيق؛ يتوقف فقط حين تسجّل البصمة («بصمتُ…» في التطبيق أو في الإشعار)، أو بعد 10 دقائق للسلامة.":"في نسخة أندرويد يرن الهاتف بنغمة المنبّه وبأعلى صوت عند كل تنبيه. أما هنا فيرن التطبيق بصوت قوي ما دام مفتوحًا."}</p>
   <div class="row" style="margin-top:8px"><button class="btn ${c.loudBell!==false?"primary":"ghost"}" style="flex:1" id="bellLoud">${c.loudBell!==false?"🔔 الجرس القوي: مُفعَّل":"🔕 الجرس القوي: مُطفأ"}</button></div>
@@ -1355,6 +1362,7 @@ function renderRules(){
   <p class="muted">المصادر: صحيفة الجريدة (15/2/2024، 22/2/2024، 16/8/2024، 19/9/2024، 22/6/2025، 24/5/2026)، وجريدة الراي (أغسطس 2024).</p>`;
   const $=id=>document.getElementById(id);
   $("cRole").onchange=()=>$("cStage").onchange();
+  $("bioBtn")&&($("bioBtn").onclick=()=>{try{Native.openBio()}catch(e){}});
   $("bellLoud").onclick=()=>{S.cfg.loudBell=S.cfg.loudBell===false;save();try{nativeSync()}catch(e){}toast(S.cfg.loudBell?"🔔 فُعّل الجرس القوي لتنبيهات البصمة.":"🔕 أُطفئ الجرس القوي، ويبقى صوت الإشعار العادي.");const bl=$("bellLoud");bl.textContent=S.cfg.loudBell?"🔔 الجرس القوي: مُفعَّل":"🔕 الجرس القوي: مُطفأ";bl.classList.toggle("primary",S.cfg.loudBell);bl.classList.toggle("ghost",!S.cfg.loudBell)};
   $("bellTest").onclick=()=>{if(N&&window.Native&&Native.testBell){Native.testBell();toast("🔔 هذا صوت الجرس القوي، ويتوقف وحده بعد 15 ثانية.")}else{audio();let k=0;const t=setInterval(()=>{chime();if(++k>=6)clearInterval(t)},900);toast("🔔 هذا صوت الجرس داخل التطبيق.")}};
   $("cSchool").onchange=()=>{$("cStage").innerHTML=stageOpts($("cSchool").value,$("cStage").value);$("cStage").onchange()};
