@@ -26,6 +26,9 @@ public class BioWatch extends AccessibilityService {
     private static final long SAME_PROMPT_MS = 4000;   // أحداث النافذة نفسها متتابعة
     private static final long SESSION_GAP_MS = 25000;  // الخروج من تطبيق الوزارة أطول من هذا ينهي الجلسة
 
+    /** نافذة نجاح تطبيق الوزارة: «تم تسجيل البصمة بنجاح» — هي المرجع الأول لوقت البصمة. */
+    private static final String[] OK_KEYS = {"تم تسجيل البصمة", "تم تسجيل بصمة", "تم التسجيل بنجاح", "سجيل البصمة بنجاح"};
+    private long lastOkTs = 0;
     private long lastMoeTs = 0, lastPromptTs = 0;
     private int prompts = 0;
     private String recordedKey = null;
@@ -42,13 +45,35 @@ public class BioWatch extends AccessibilityService {
             lastMoeTs = now;
         }
         // نافذة البصمة تكون من تطبيق الوزارة نفسه أو من واجهة النظام فوقه.
+        // ١) نافذة النجاح في تطبيق الوزارة: يُسجَّل وقتها مباشرة.
+        if (moe && now - lastOkTs > 20000 && isSuccess(e)) {
+            lastOkTs = now;
+            record(this, now, 0);
+            return;
+        }
         boolean inSession = moe || (now - lastMoeTs < 8000);
         if (!inSession) return;
         if (!isPrompt(e)) return;
         if (now - lastPromptTs < SAME_PROMPT_MS) { lastPromptTs = now; return; }
         lastPromptTs = now;
         prompts++;
-        if (prompts >= 2) record(this, now, prompts);
+        // ٢) احتياط: إن لم تظهر نافذة النجاح، تُعتمد البصمة الثانية أو الثالثة.
+        if (prompts >= 2 && now - lastOkTs > 60000) record(this, now, prompts);
+    }
+
+    private boolean isSuccess(AccessibilityEvent e) {
+        StringBuilder sb = new StringBuilder();
+        for (CharSequence s : e.getText()) if (s != null) sb.append(s).append(' ');
+        if (e.getContentDescription() != null) sb.append(e.getContentDescription());
+        String s = sb.toString();
+        for (String k : OK_KEYS) if (s.contains(k)) return true;
+        AccessibilityNodeInfo root = e.getSource();
+        if (root == null) root = getRootInActiveWindow();
+        if (root != null) {
+            String txt = collect(root, 0, new StringBuilder()).toString();
+            for (String k : OK_KEYS) if (txt.contains(k)) return true;
+        }
+        return false;
     }
 
     private boolean isPrompt(AccessibilityEvent e) {
@@ -109,7 +134,7 @@ public class BioWatch extends AccessibilityService {
             Notifier.doneAlerts(c);
             Scheduler.schedule(c);
             Notifier.detect(c, "رُصدت بصمة " + label + " " + Store.fmt(t),
-                    (n >= 3 ? "اعتمدتُ آخر محاولة في تطبيق الوزارة. " : "من بصمة أخذ الصورة في تطبيق الوزارة. ")
+                    (n == 0 ? "من نافذة «تم تسجيل البصمة بنجاح» في تطبيق الوزارة. " : n >= 3 ? "اعتمدتُ آخر محاولة في تطبيق الوزارة. " : "من بصمة أخذ الصورة في تطبيق الوزارة. ")
                             + ("in".equals(key) ? "افتح «بصمتي» لاعتمادها." : "سُجّلت في «بصمتي»، ويمكنك تعديلها من التطبيق."),
                     null, null);
         } catch (JSONException ignored) { }
