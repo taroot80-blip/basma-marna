@@ -140,8 +140,9 @@ public class BioWatch extends AccessibilityService {
         try {
             double[] p = Scheduler.plan(cfg, d);
             String key = null, how;
-            if (pendingKind != null && ms - pendingTs < 10 * 60000L) { key = pendingKind; how = "من زر «" + label(key) + "» في تطبيق الوزارة"; }
-            else if (appKind != null && ms - appKindTs < 15 * 60000L) { key = appKind; how = "من بطاقة «" + label(key) + "» في «بصمتي»"; }
+            // الوصلة التي دخل منها من «بصمتي» هي المرجع الأول، ثم زر تطبيق الوزارة، ثم الوقت.
+            if (appKind != null && ms - appKindTs < 15 * 60000L) { key = appKind; how = "من وصلة «" + label(key) + "» في «بصمتي»"; }
+            else if (pendingKind != null && ms - pendingTs < 10 * 60000L) { key = pendingKind; how = "من زر «" + label(key) + "» في تطبيق الوزارة"; }
             else {
                 how = "بحسب وقتها";
                 if (!d.has("in") && !d.has("bioIn")) key = "in";
@@ -149,8 +150,23 @@ public class BioWatch extends AccessibilityService {
                 else if (p != null && !d.has("out") && t >= p[0]) key = "out";
             }
             pendingKind = null;
+            appKind = null;   // كل وصلة لبصمة واحدة؛ البصمة التالية تحتاج وصلتها
             if (key == null) return;
             boolean ok = valid(key, t, p);
+            // الاستئذان البيني: انصراف قبل موعده = خروج، ثم حضور بعده = عودة.
+            if ("out".equals(key) && !d.has("exitAt") && !d.has("out") && p != null && t < p[2] - 0.02
+                    && t < cfg.optDouble("offEnd", cfg.optDouble("latestOut", 845))) {
+                d.put("exitAt", t);
+                Store.putDay(c, date, d); Notifier.doneAlerts(c); Scheduler.schedule(c);
+                Notifier.detect(c, "خروج باستئذان بيني " + Store.fmt(t), "يُحتسب حتى عودتك، وإلا حتى نهاية الدوام. ابصم «حضور» حين تعود، ثم الانصراف النهائي.", null, null);
+                return;
+            }
+            if ("in".equals(key) && (d.has("in") || d.has("bioIn")) && d.has("exitAt") && !d.has("backAt")) {
+                d.put("backAt", t);
+                Store.putDay(c, date, d); Notifier.doneAlerts(c); Scheduler.schedule(c);
+                Notifier.detect(c, "عودة من الاستئذان البيني " + Store.fmt(t), "لا تنسَ الانصراف النهائي، وإلا امتد الاستئذان إلى نهاية الدوام.", null, null);
+                return;
+            }
             if ("in".equals(key)) {
                 if (d.has("in") || d.has("bioIn")) return;   // الحضور: الأولى المقبولة هي المعتمدة
                 d.put("bioIn", t); d.put("lo", t); d.put("hi", t);

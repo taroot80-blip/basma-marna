@@ -713,7 +713,7 @@ document.addEventListener("DOMContentLoaded",basmaPaintTheme);
     <p class="muted" style="text-align:center;margin:0">لملاحظاتكم واقتراحاتكم، راسلوني على البريد:</p>
     <a class="mail" href="mailto:taroot80@gmail.com?subject=%D9%85%D9%84%D8%A7%D8%AD%D8%B8%D8%A7%D8%AA%20%D8%B9%D9%84%D9%89%20%D8%A8%D8%B5%D9%85%D8%AA%D9%8A%20%D8%A7%D9%84%D9%85%D8%B1%D9%86%D8%A9">taroot80@gmail.com</a>
     <div class="row"><a class="btn primary" style="flex:2;text-decoration:none" href="mailto:taroot80@gmail.com?subject=%D9%85%D9%84%D8%A7%D8%AD%D8%B8%D8%A7%D8%AA%20%D8%B9%D9%84%D9%89%20%D8%A8%D8%B5%D9%85%D8%AA%D9%8A%20%D8%A7%D9%84%D9%85%D8%B1%D9%86%D8%A9">✉️ أرسل ملاحظة</a><button class="btn ghost" style="flex:1" id="copyMail">انسخ البريد</button></div>
-    <p class="muted" style="text-align:center;margin:12px 0 4px;font-size:13px">تطبيق مستقل للمساعدة، غير تابع لوزارة التربية · لا يجمع أي بيانات<br>almaateeq.com/basma · الإصدار 2.9.23</p>
+    <p class="muted" style="text-align:center;margin:12px 0 4px;font-size:13px">تطبيق مستقل للمساعدة، غير تابع لوزارة التربية · لا يجمع أي بيانات<br>almaateeq.com/basma · الإصدار 2.9.24</p>
     <button class="btn ghost wide" data-close style="margin-top:8px">إغلاق</button>
   </div>
 </div>
@@ -978,12 +978,25 @@ function nativeSync(){if(!N)return;try{N.setConfig(JSON.stringify(C()))}catch(e)
   try{const n=JSON.parse(N.getDay(dkey())||"{}"),d=today();
     if(n.in!=null&&(d.in==null||d.est)){d.in=n.in;delete d.est}
     else if(d.in==null&&n.lo!=null){d.est={lo:n.lo,hi:n.hi!=null?n.hi:n.lo};d.in=d.est.hi}
-    if(n.pres!=null&&d.pres==null)d.pres=n.pres;if(n.out!=null&&d.out==null)d.out=n.out;save();
+    if(n.pres!=null&&d.pres==null)d.pres=n.pres;if(n.out!=null&&d.out==null)d.out=n.out;
+    if(n.exitAt!=null&&d.exitAt==null)d.exitAt=n.exitAt;if(n.backAt!=null&&d.backAt==null){d.backAt=n.backAt;
+      /* عودة رصدها الاستشعار: تُحسب تواجدًا أيضًا وفق قانون الاستئذان البيني */
+      try{const P=plan(d.in,d.est,d.cfg);if(d.pres==null&&d.exitAt<=P.pe+0.02&&d.backAt>=P.ps-0.02)d.pres=d.backAt}catch(e){}}
+    baynSync();save();
     /* بصمة حضور رصدها استشعار تطبيق الوزارة: تمرّ بقواعد الحضور (التأخير أو الاستئذان الصباحي) */
     if(n.bioIn!=null&&(d.in==null||d.est)&&!d.bioDone){d.bioDone=1;delete d.est;d.in=null;save();setTimeout(()=>{setPunch(n.bioIn);toast("🖐️ رُصدت بصمة حضورك من تطبيق الوزارة "+fmt(n.bioIn))},400)}
   }catch(e){}}
 /* النشرة 40/2024: بصمة التواجد بعد نافذتها تُحسب مدتها من انقضاء الساعتين حتى البصمة ضمن التأخير الشهري */
 function presLate(d,dk){if(d.in==null||d.pres==null)return 0;const P=plan(d.in,d.est,d.cfg,dk);if(P.exempt||d.pres<=P.pe+0.02)return 0;return Math.max(0,Math.round(d.pres-(P.ps-1)))}
+/* قانون الاستئذان البيني: خروج (بصمة انصراف قبل موعده) ثم عودة (بصمة حضور).
+   يمتد إلى نهاية الدوام الرسمي إن لم يعد، أو إن عاد ولم يبصم الانصراف النهائي. */
+function baynTo(d,k){const c=Object.assign({},C(),d.cfg||{}),end=c.offEnd!=null?c.offEnd:c.latestOut;
+  if(d.exitAt==null)return null;if(d.backAt==null)return end;if(d.out!=null)return d.backAt;
+  const over=k<dkey()||nowMin()>c.latestOut;return over?end:d.backAt}
+function baynAll(){const b=JSON.stringify(S.perms);for(const k in S.days)if(S.days[k]&&S.days[k].exitAt!=null)baynSync(k);if(JSON.stringify(S.perms)!==b)save()}
+function baynSync(k){k=k||dkey();const d=S.days[k];S.perms=S.perms.filter(x=>!(x.date===k&&x.bayni));
+  if(!d||d.exitAt==null)return;const to=baynTo(d,k);if(to==null||to<=d.exitAt)return;
+  S.perms.push({date:k,from:toHHMM(d.exitAt),to:toHHMM(to),bayni:true})}
 function lateUsed(k){const c=C();let s=0;for(const [dk,d] of Object.entries(S.days)){if(ym(dk)!==ym(k)||d.in==null)continue;if(!(d.cfg&&d.cfg.mode==="perm"))s+=Math.max(0,Math.round(d.in-c.graceEnd));s+=presLate(d,dk)}return s}
 function permsLeft(k){const c=C(),mo=S.perms.filter(p=>ym(p.date)===ym(k));const used=mo.reduce((a,p)=>a+toMin(p.to)-toMin(p.from),0);return{n:c.permsMax-mo.length,min:c.permsHours*60-used}}
 function openLateChoice(m){const c=C(),k=dkey(),lm=Math.round(m-c.graceEnd),lu=lateUsed(k),pl=permsLeft(k),pm=Math.round(m-c.earliest);
@@ -993,7 +1006,7 @@ function openLateChoice(m){const c=C(),k=dkey(),lm=Math.round(m-c.graceEnd),lu=l
   openM("mLate")}
 function pushNative(reset){if(!N)return;const d=today(),o={reset:!!reset};if(d.cfg&&d.cfg.mode)o.mode=d.cfg.mode;if(d.cfg&&d.cfg.permFrom!=null)o.permFrom=d.cfg.permFrom;
   if(d.in!=null){if(d.est){o.lo=d.est.lo;o.hi=d.est.hi}else o.in=d.in;const P=plan(d.in,d.est,d.cfg);if(P.exempt)o.exempt=true}
-  if(d.pres!=null)o.pres=d.pres;if(d.out!=null)o.out=d.out;try{N.setDay(dkey(),JSON.stringify(o))}catch(e){}}
+  if(d.pres!=null)o.pres=d.pres;if(d.out!=null)o.out=d.out;if(d.exitAt!=null)o.exitAt=d.exitAt;if(d.backAt!=null)o.backAt=d.backAt;try{N.setDay(dkey(),JSON.stringify(o))}catch(e){}}
 window.onNativeResume=()=>{nativeSync();const v=document.querySelector(".view.on");if(v&&v.id==="v-today")render();else if(v&&v.id==="v-rules")renderRules()};
 window.onOcr=function(js){let r;try{r=JSON.parse(js)}catch(e){r={error:1}}
   if(r.error||!r.items||!r.items.length){toast("لم أجد أوقاتًا في الصورة. صوّر شاشة «الحضور والانصراف» وفيها سطور اليوم.");return}
@@ -1060,7 +1073,7 @@ const OFF_MSG="أنت خارج نطاق الدوام. تعمل أزرار الب
 function daySig(){const d=today(),n=nowMin(),c=C();if(d.in==null)return`${inHours()}|none|${n>=c.earliest-25&&n<=c.graceEnd}|${n>c.graceEnd&&n<c.latestOut}`;
   const P=plan(d.in,d.est,d.cfg);const sP=P.exempt&&d.pres==null?"ex":evState(P.ps,P.pe,d.pres,n);return`${inHours()}|in|${d.in}|${sP}|${evState(P.out,null,d.out,n)}|${!!d.est}`}
 function evState(start,end,doneAt,n){if(doneAt!=null)return"done";if(n<start)return"wait";if(end==null||n<=end)return"open";return"miss"}
-function render(){
+function render(){try{baynAll()}catch(e){}
   const c=C();paintCard();
   const d=today(),V=document.getElementById("v-today");
   const n=nowMin();
@@ -1087,13 +1100,14 @@ function render(){
   }else{
     const P=plan(d.in,d.est,d.cfg);
     const sP=P.exempt&&d.pres==null?"ex":evState(P.ps,P.pe,d.pres,n);
-    const sO=d.out!=null&&d.out<P.out-0.02?"early":evState(P.out,null,d.out,n);
+    const inBayn=d.exitAt!=null&&d.backAt==null&&d.out==null;
+    const sO=inBayn?"bayn":d.out!=null&&d.out<P.out-0.02?"early":evState(P.out,null,d.out,n);
     const next=sP==="wait"?{t:P.ps,l:"حتى فتح بصمة التواجد"}:sP==="open"?{t:P.pe,l:"حتى إغلاق بصمة التواجد"}:sO==="wait"?{t:P.out,l:"حتى وقت الانصراف"}:null;
     h+=`<div class="card glow-edge"><div class="dialwrap">${dialSVG(P)}</div>
       <div class="legend"><span><i style="background:#22C55E"></i>الحضور</span><span><i style="background:#14B8A6"></i>نافذة التواجد</span><span><i style="background:#F2B632"></i>الانصراف</span></div></div>`;
     if(P.est)h+=`<div class="banner info" style="flex-direction:column;align-items:stretch">وقت تقديري من فتحك تطبيق الوزارة: بين ${fmt(P.lo)} و${fmt(P.hi)}. حُسبت النوافذ بالأحوط. ولاعتماد الوقت الدقيق اقرأ لقطة شاشة «الحضور والانصراف».${N?`<button class="btn ghost" id="shotBtn2" style="margin-top:8px">قراءة لقطة الشاشة</button>`:""}</div>`;
     if(P.late)h+=`<div class="banner warn">حضورك بعد نهاية فترة السماح بـ ${dur(P.late)}؛ تُحتسب هذه المدة تأخيرًا. ويمكن تغطيتها باستئذان إن بقي رصيد.</div>`;
-    const stTxt={early:["s-miss","مبكرة"],wait:["s-wait","لم يحن بعد"],open:["s-open","مفتوحة الآن"],done:["s-done","تمت"],miss:["s-miss","فاتت"],ex:["s-ex","معفاة باستئذان"]};
+    const stTxt={bayn:["s-wait","استئذان بيني"],early:["s-miss","مبكرة"],wait:["s-wait","لم يحن بعد"],open:["s-open","مفتوحة الآن"],done:["s-done","تمت"],miss:["s-miss","فاتت"],ex:["s-ex","معفاة باستئذان"]};
     /* الحالة ووقت البصمة في شارة يسار العنوان لتقليل ارتفاع البطاقة، ولكل بطاقة لون عمليتها */
     const ev=(cls,ic,col,title,range,st,cd,act)=>{let tm="";if((st==="done"||st==="early")&&cd&&cd.startsWith("بصمتَ ")){const k=cd.indexOf(" · ");tm=(k<0?cd:cd.slice(0,k)).replace("بصمتَ ","");cd=k<0?"":cd.slice(k+3)}
       return `<div class="ev ${st==="open"?"live":""}" style="--i:${cls};--cc:${col}"><div class="head"><div class="ic" style="background:${col}">${ic}</div><h4>${title}</h4></div>
@@ -1104,8 +1118,10 @@ function render(){
       sP==="wait"?`تُفتح بعد <b data-cd="${P.ps}"></b>`:sP==="open"?`تُغلق بعد <b data-cd="${P.pe}"></b>`:sP==="done"?`بصمتَ ${fmt(d.pres)}`+(presLate(d,dkey())?` · متأخرة: يُخصم ${dur(presLate(d,dkey()))} من رصيد التأخير`:""):sP==="ex"?(P.noPres?"لا تواجد عليك اليوم؛ حضرتَ بعد "+fmt(c.graceEnd+c.presDelay)+" فتكفيك بصمة الحضور":"استئذانك يقع جزء منه داخل النافذة، فأنت معفى منها"):"راجع قسم «إذا نسيت» الآن",
       (sP==="open"||sP==="wait"?"<button class='btn ok' id='presDone'>بصمتُ التواجد</button>":sP==="miss"?"<button class='btn ghost' data-go='forgot'>ماذا أفعل؟</button><button class='btn ghost' id='presDone'>بصمتُ متأخرًا</button>":"")+`<button class='btn ghost${sP==="miss"?" full":""}' id='presEdit'>✏️ تعديل</button>`);
     h+=ev(2,"٣","#F2B632","بصمة الانصراف",P.outEnd?`${fmt(P.out)} <span>إلى</span> ${fmt(P.outEnd)}`:`من ${fmt(P.out)}`,sO,
-      sO==="wait"?`تصح بعد <b data-cd="${P.out}"></b> · الانصراف قبلها نقص في ساعات العمل`:sO==="done"?`بصمتَ ${fmt(d.out)}`:sO==="early"?`بصمتَ ${fmt(d.out)} · قبل موعدها ${fmt(P.out)}؛ انظر «إذا نسيت»`:`صحيحة الآن · يوم عملك ${dur(P.out-P.eff)}`+(c.cadre==="adm"?`<br><small>إن كانت مناوبتك اليوم من الإدارة المدرسية فابقَ حتى ${fmt(c.offEnd)}</small>`:""),
-      (sO!=="done"?"<button class='btn ok' id='outDone'>بصمتُ الانصراف</button>":"")+"<button class='btn ghost' id='outEdit'>✏️ تعديل</button>");
+      inBayn?`🚪 خرجتَ ${fmt(d.exitAt)} باستئذان بيني؛ يُحتسب حتى عودتك، وإلا حتى ${fmt(c.offEnd!=null?c.offEnd:c.latestOut)}`:
+      d.backAt!=null&&d.out==null?`↩️ عدتَ ${fmt(d.backAt)} (استئذان ${dur(d.backAt-d.exitAt)})؛ يلزمك الانصراف النهائي من ${fmt(P.out)}، وإلا امتد الاستئذان إلى ${fmt(c.offEnd!=null?c.offEnd:c.latestOut)}`:
+      sO==="wait"?`تصح بعد <b data-cd="${P.out}"></b> · بصمتها قبله تُحسب خروجًا باستئذان بيني`:sO==="done"?`بصمتَ ${fmt(d.out)}`:sO==="early"?`بصمتَ ${fmt(d.out)} · قبل موعدها ${fmt(P.out)}؛ انظر «إذا نسيت»`:`صحيحة الآن · يوم عملك ${dur(P.out-P.eff)}`+(c.cadre==="adm"?`<br><small>إن كانت مناوبتك اليوم من الإدارة المدرسية فابقَ حتى ${fmt(c.offEnd)}</small>`:""),
+      (inBayn?"<button class='btn ok' id='backDone'>بصمتُ الحضور (العودة)</button>":sO!=="done"?"<button class='btn ok' id='outDone'>بصمتُ الانصراف</button>":"")+"<button class='btn ghost' id='outEdit'>✏️ تعديل</button>");
     /* ملخص اليوم في الصفحة الأولى: الأمور على ما يرام أو هناك مشكلة */
     {const e=evalDay(dkey());const vt={ok:"✅ الأمور على ما يرام",bad:"⚠️ هناك مشكلة ما !",leave:"🌿 "+((e.notes&&e.notes[0])||"إجازة"),live:"⏳ اليوم جارٍ",off:"عطلة",none:(e.notes&&e.notes[0])||"لا بيانات لهذا اليوم"}[e.st];
     h+=`<div class="card daysum" style="margin-top:8px;text-align:center"><div class="dsHead"><div class="verdict ${e.st}">${vt}</div><h3 class="num">${niceDate(dkey())}</h3></div>${e.notes&&e.notes.length&&e.st!=="leave"&&e.st!=="off"?`<ul class="notes">${e.notes.map(n=>typeof n==="string"?`<li>${n}</li>`:`<li class="${n.b?"b":n.g?"g":""}">${n.t}</li>`).join("")}</ul>`:""}</div>`}
@@ -1129,7 +1145,13 @@ function bindToday(){
   $("outEdit")&&($("outEdit").onclick=()=>{const d=today(),P=plan(d.in,d.est,d.cfg);openClock(Math.round(d.out!=null?d.out:Math.max(nowMin(),P.out)),"out")});
   $("presEdit")&&($("presEdit").onclick=()=>{const d=today(),P=plan(d.in,d.est,d.cfg);openClock(Math.round(d.pres!=null?d.pres:Math.min(Math.max(nowMin(),P.ps),P.pe)),"pres")});
   $("presDone")&&($("presDone").onclick=()=>{const d=today();d.pres=nowS();save();pushNative();render();const pl=presLate(d,dkey());toast(pl?`سُجّلت بصمة التواجد متأخرة؛ يُخصم ${dur(pl)} من رصيد التأخير الشهري.`:"سُجّلت بصمة التواجد.");launchFlash()});
-  $("outDone")&&($("outDone").onclick=()=>{today().out=nowS();save();pushNative();render();toast("سُجّلت بصمة الانصراف. يومًا موفقًا.");launchFlash()});
+  $("outDone")&&($("outDone").onclick=()=>{const d=today(),c=C(),t=nowS(),P=plan(d.in,d.est,d.cfg);const end=c.offEnd!=null?c.offEnd:c.latestOut;
+    if(d.exitAt==null&&t<P.out-0.02&&t<end){d.exitAt=t;baynSync();save();pushNative();render();toast(`خرجتَ ${fmt(t)} باستئذان بيني؛ يُحتسب حتى عودتك، وإلا حتى ${fmt(end)}. ابصم «حضور» حين تعود ثم الانصراف النهائي.`);return}
+    d.out=t;baynSync();save();pushNative();render();toast("سُجّلت بصمة الانصراف. يومًا موفقًا.");launchFlash()});
+  $("backDone")&&($("backDone").onclick=()=>{const d=today(),t=nowS(),P=plan(d.in,d.est,d.cfg);d.backAt=t;
+    /* العودة تُحسب حضورًا وتواجدًا معًا إن خرج قبل نهاية نافذة التواجد ولم يبصمه، وعاد داخلها أو بعدها */
+    let both=false;if(d.pres==null&&d.exitAt<=P.pe+0.02&&t>=P.ps-0.02){d.pres=t;both=true}
+    baynSync();save();pushNative();render();toast(`سُجّلت عودتك ${fmt(t)}${both?" — وتُحسب حضورًا وتواجدًا معًا":""}. لا تنسَ الانصراف النهائي، وإلا امتد الاستئذان إلى نهاية الدوام.`);launchFlash()});
   document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
 }
 function tickCd(){const n=nowMin()*60;document.querySelectorAll("[data-cd]").forEach(b=>b.textContent=cdTxt(+b.dataset.cd*60-n));
@@ -1330,8 +1352,9 @@ function renderRules(){
   <p>5. فترة السماح في المرحلة ${(STAGES[c.stage]||STAGES.sec).label}: الحضور <b>${fmt(c.earliest)}–${fmt(c.graceEnd)}</b>، والانصراف من <b>${fmt(Math.min(c.earliest+c.workMin,c.latestOut))}–${fmt(c.latestOut)}</b>. <span class="src">النشرة 40/2024</span></p>
   <p>6. <b>قانون تواجد المتأخر</b> (بتأخير أو استئذان صباحي) بعد ${fmt(c.graceEnd)}: من وصل قبل ${fmt(c.earliest+c.presDelay+1)} فتواجده ${fmt(c.earliest+c.presDelay+1)}–${fmt(c.earliest+c.presDelay+c.presLen)} كمن حضر في وقته؛ ومن وصل من ${fmt(c.earliest+c.presDelay+1)} حتى ${fmt(c.graceEnd+c.presDelay)} فبصمته بصمة حضور، وتواجده في الساعة الإضافية ${fmt(c.graceEnd+c.presDelay+1)}–${fmt(c.graceEnd+c.presDelay+c.presLen)}؛ ومن وصل ${fmt(c.graceEnd+c.presDelay+1)} فما بعدها فلا تواجد عليه، وله بصمتا الحضور والانصراف. <span class="src mine">قاعدة معتمدة</span></p>
   <p>7. ويُحتسب التأخير كله إمّا <b>تأخيرًا</b> من رصيد ${LATE_ALLOW} دقيقة شهريًا، وانصرافه من نهاية الدوام الرسمي ${fmt(lateOut(c)+1)}؛ وإمّا <b>استئذانًا صباحيًا</b> من الاستئذانات الأربعة (12 ساعة)، يختار بداية احتسابه بين ${fmt(c.earliest)} و${fmt(c.graceEnd)}، وانصرافه بحسبها. <span class="src mine">قاعدة معتمدة</span></p>
-  <p>8. من لم يثبت تواجده في الستين دقيقة يُعد منصرفًا دون إذن، فإن بصم بعدها دخلت المدة من انقضاء الساعتين حتى بصمته ضمن رصيد التأخير الشهري، وإن لم يبصم أصلًا فلا يعالَج إلا باستئذان بيني رسمي أو بعرضية لليوم كله. <span class="src">النشرة 40/2024 والمادة 18 من قرار 6/2024</span></p>
-  <p>9. الاستئذانات ${c.permsMax} شهريًا لا تتجاوز ${c.permsHours} ساعة، وأيام العرضية ${c.ardiya}، والمرضية ${c.sick} يومًا لا أكثر من ${c.sickRun} أيام متصلة. <span class="src mine">قابلة للتعديل</span></p></div>
+  <p>8. <b>الاستئذان البيني:</b> من بصم انصرافًا قبل موعده ثم عاد وبصم حضورًا، فالمدة بينهما استئذان من رصيده. فإن خرج قبل نهاية نافذة التواجد ولم يبصمه، فبصمة عودته حضور وتواجد معًا، داخل النافذة أو بعدها. ومن خرج بعد التواجد ولم يعد، أو عاد ولم يبصم الانصراف النهائي، امتد استئذانه إلى نهاية الدوام ${fmt(c.offEnd!=null?c.offEnd:c.latestOut)}. <span class="src mine">قاعدة معتمدة</span></p>
+  <p>9. من لم يثبت تواجده في الستين دقيقة يُعد منصرفًا دون إذن، فإن بصم بعدها دخلت المدة من انقضاء الساعتين حتى بصمته ضمن رصيد التأخير الشهري، وإن لم يبصم أصلًا فلا يعالَج إلا باستئذان بيني رسمي أو بعرضية لليوم كله. <span class="src">النشرة 40/2024 والمادة 18 من قرار 6/2024</span></p>
+  <p>10. الاستئذانات ${c.permsMax} شهريًا لا تتجاوز ${c.permsHours} ساعة، وأيام العرضية ${c.ardiya}، والمرضية ${c.sick} يومًا لا أكثر من ${c.sickRun} أيام متصلة. <span class="src mine">قابلة للتعديل</span></p></div>
   <div class="card"><h3>ملاحظات مهمة</h3>
   <p>• التطبيق مستقل للمساعدة وغير تابع لوزارة التربية، والمرجع النهائي سجلك الرسمي والقسم الإداري في مدرستك.</p>
   <p>• المواعيد مأخوذة من نشرة وكيل وزارة التربية رقم 40/2024 (26/9/2024)؛ وإن صدرت نشرة أحدث فعدّلها أدناه.</p>
@@ -1396,15 +1419,17 @@ function evalDay(k){
   if(P.exempt&&d.pres==null)G(P.noPres?"التواجد: لا تواجد عليك (حضور بعد "+fmt(C().graceEnd+C().presDelay)+")":"التواجد: معفى باستئذان");
   else if(d.pres!=null){const pl=presLate(d,k);if(d.pres<P.ps-0.02)B(`التواجد ${fmt(d.pres)} قبل نافذته (${fmt(P.ps)}–${fmt(P.pe)})`);else if(pl){const lu=lateUsed(k);(lu>LATE_ALLOW?B:G)(`التواجد ${fmt(d.pres)} متأخر؛ يُخصم ${dur(pl)} من رصيد التأخير${lu>LATE_ALLOW?' وقد تجاوزتَه':''}`)}else G(`التواجد ${fmt(d.pres)} في وقته`)}
   else if(n>P.pe)B("لم تُسجَّل بصمة التواجد — تُعالَج باستئذان بيني رسمي أو بعرضية");
-  if(d.out!=null){if(d.out<P.out-0.02){const cov=perms.some(x=>toMin(x.from)<=d.out+1&&toMin(x.to)>=P.out-1);cov?G(`انصراف مبكر ${fmt(d.out)} مغطّى باستئذان`):B(`انصراف مبكر ${fmt(d.out)} قبل ${fmt(P.out)} بـ ${dur(P.out-d.out)}`)}else G(`الانصراف ${fmt(d.out)}`)}
+  if(d.exitAt!=null){const to=baynTo(d,k);G(`استئذان بيني: خروج ${fmt(d.exitAt)}${d.backAt!=null?"، عودة "+fmt(d.backAt):""} — يُحتسب ${dur(to-d.exitAt)}${d.backAt!=null&&d.out==null&&to!==d.backAt?" (امتد لعدم الانصراف النهائي)":""}`);const pl=permsLeft(k);if(pl.n<0||pl.min<0)B("تجاوزتَ رصيد الاستئذانات الشهري")}
+  if(d.exitAt!=null&&d.out==null){}
+  else if(d.out!=null){if(d.out<P.out-0.02){const cov=perms.some(x=>toMin(x.from)<=d.out+1&&toMin(x.to)>=P.out-1);cov?G(`انصراف مبكر ${fmt(d.out)} مغطّى باستئذان`):B(`انصراف مبكر ${fmt(d.out)} قبل ${fmt(P.out)} بـ ${dur(P.out-d.out)}`)}else G(`الانصراف ${fmt(d.out)}`)}
   else if(n>c.latestOut+30)B("لم تُسجَّل بصمة الانصراف");
-  if(perms.length)notes.push({t:`استئذان: ${perms.map(x=>fmt(toMin(x.from))+"–"+fmt(toMin(x.to))).join("، ")}`});
+  if(perms.filter(x=>!x.bayni).length)notes.push({t:`استئذان: ${perms.filter(x=>!x.bayni).map(x=>fmt(toMin(x.from))+"–"+fmt(toMin(x.to))).join("، ")}`});
   if(leave)notes.push({t:leave});
-  const done=d.out!=null||n>c.latestOut+30;
+  const done=d.out!=null||n>c.latestOut+30||(d.exitAt!=null&&d.backAt==null&&n>(c.offEnd||c.latestOut));
   return{st:bad?"bad":(isToday&&!done?"live":"ok"),notes,P,d}
 }
 let calMonth=null,calSel=null;
-function renderCal(){
+function renderCal(){try{baynAll()}catch(e){}
   purge();const now=new Date();if(!calMonth)calMonth=new Date(now.getFullYear(),now.getMonth(),1);calSel=calSel||dkey();
   const y=calMonth.getFullYear(),m=calMonth.getMonth(),first=new Date(y,m,1),days=new Date(y,m+1,0).getDate();
   const cut=cutoffKey(),mk=`${y}-${pad(m+1)}`;const canPrev=mk>cut.slice(0,7);const canNext=mk<dkey().slice(0,7);
@@ -1451,7 +1476,7 @@ document.getElementById("empBud").onclick=openWho;
 document.getElementById("testBtn").onclick=toggleTest;paintTest();
 document.getElementById("aboutBtn").onclick=()=>openM("mAbout");
 document.getElementById("copyMail").onclick=async()=>{try{await navigator.clipboard.writeText("taroot80@gmail.com");toast("نُسخ البريد: taroot80@gmail.com")}catch(e){toast("البريد: taroot80@gmail.com")}};
-function resetToday(){const k=dkey();S.days[k]={fired:{}};S.perms=S.perms.filter(p=>!(p.date===k&&p.morning));save();if(N){try{N.setDay(k,JSON.stringify({reset:true}))}catch(e){}}closeM();closeAlarm();go("today");toast("صُفّر اليوم. سجّل وقت بصمتك الصحيح.");launchFlash()}
+function resetToday(){const k=dkey();S.days[k]={fired:{}};S.perms=S.perms.filter(p=>!(p.date===k&&(p.morning||p.bayni)));save();if(N){try{N.setDay(k,JSON.stringify({reset:true}))}catch(e){}}closeM();closeAlarm();go("today");toast("صُفّر اليوم. سجّل وقت بصمتك الصحيح.");launchFlash()}
 document.getElementById("resetOk").onclick=resetToday;
 document.getElementById("lcLateBtn").onclick=()=>{closeM();if(pendingIn!=null)setPunch(pendingIn,"late");pendingIn=null};
 document.getElementById("lcPermBtn").onclick=()=>{closeM();if(pendingIn==null)return;setTimeout(()=>openClock(Math.round(pendingIn),"permEnd"),220)};

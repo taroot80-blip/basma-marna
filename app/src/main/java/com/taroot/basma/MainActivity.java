@@ -238,6 +238,8 @@ public class MainActivity extends Activity {
                 }
                 if (in.has("pres")) d.put("pres", in.getDouble("pres"));
                 if (in.has("out")) d.put("out", in.getDouble("out"));
+                if (in.has("exitAt")) d.put("exitAt", in.getDouble("exitAt"));
+                if (in.has("backAt")) d.put("backAt", in.getDouble("backAt"));
                 d.put("exempt", in.optBoolean("exempt"));
                 if (in.has("mode")) d.put("mode", in.getString("mode"));
                 else if (in.optBoolean("reset")) d.remove("mode");
