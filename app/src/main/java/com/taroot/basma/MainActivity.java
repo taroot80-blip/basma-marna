@@ -290,6 +290,9 @@ public class MainActivity extends Activity {
         public void stopBell() { Ringer.stop(MainActivity.this); }
 
         @JavascriptInterface
+        public void moeIntent(String kind) { BioWatch.appKind = kind; BioWatch.appKindTs = System.currentTimeMillis(); }
+
+        @JavascriptInterface
         public void openMoe() {
             Intent i = getPackageManager().getLaunchIntentForPackage(Notifier.MOE);
             if (i == null) i = new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + Notifier.MOE));

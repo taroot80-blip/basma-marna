@@ -40,6 +40,12 @@ public class BioWatch extends AccessibilityService {
         String pkg = pk == null ? "" : pk.toString();
         long now = System.currentTimeMillis();
         boolean moe = MOE.equals(pkg);
+        // ضغطة زر «حضور» أو «تواجد» أو «إنصراف» في شاشة «بصمة الموظف».
+        if (moe && e.getEventType() == AccessibilityEvent.TYPE_VIEW_CLICKED) {
+            String k = kindOf(e);
+            if (k != null) { pendingKind = k; pendingTs = now; }
+            return;
+        }
         if (moe) {
             if (now - lastMoeTs > SESSION_GAP_MS && now - lastPromptTs > SESSION_GAP_MS) { prompts = 0; recordedKey = null; }
             lastMoeTs = now;
@@ -51,15 +57,34 @@ public class BioWatch extends AccessibilityService {
             record(this, now, 0);
             return;
         }
-        boolean inSession = moe || (now - lastMoeTs < 8000);
-        if (!inSession) return;
-        if (!isPrompt(e)) return;
-        if (now - lastPromptTs < SAME_PROMPT_MS) { lastPromptTs = now; return; }
-        lastPromptTs = now;
-        prompts++;
-        // ٢) احتياط: إن لم تظهر نافذة النجاح، تُعتمد البصمة الثانية أو الثالثة.
-        if (prompts >= 2 && now - lastOkTs > 60000) record(this, now, prompts);
     }
+
+    /** نوع البصمة من نص الزر المضغوط في تطبيق الوزارة. */
+    private static String kindOf(AccessibilityEvent e) {
+        StringBuilder sb = new StringBuilder();
+        for (CharSequence s : e.getText()) if (s != null) sb.append(s).append(' ');
+        if (e.getContentDescription() != null) sb.append(e.getContentDescription());
+        AccessibilityNodeInfo n = e.getSource();
+        if (n != null) {
+            if (n.getText() != null) sb.append(' ').append(n.getText());
+            for (int i = 0; i < n.getChildCount(); i++) {
+                AccessibilityNodeInfo ch = n.getChild(i);
+                if (ch != null && ch.getText() != null) sb.append(' ').append(ch.getText());
+            }
+        }
+        String s = sb.toString();
+        if (s.contains("تنبيه")) return null;               // قائمة «تنبيه تواجد» ليست زر بصمة
+        if (s.contains("حضور") || s.contains("دخول")) return "in";
+        if (s.contains("تواجد")) return "pres";
+        if (s.contains("انصراف") || s.contains("إنصراف") || s.contains("خروج")) return "out";
+        return null;
+    }
+
+    /** نوع البصمة الذي اختاره الموظف من زر الوزارة في بطاقة «بصمتي». */
+    static volatile String appKind = null;
+    static volatile long appKindTs = 0;
+    private String pendingKind = null;
+    private long pendingTs = 0;
 
     private boolean isSuccess(AccessibilityEvent e) {
         StringBuilder sb = new StringBuilder();
@@ -105,39 +130,52 @@ public class BioWatch extends AccessibilityService {
         return sb;
     }
 
-    /** يضع وقت البصمة في خانتها: الحضور ثم التواجد ثم الانصراف. */
+    /** يضع وقت البصمة في خانتها: من زر تطبيق الوزارة، أو من زر بطاقة «بصمتي»، أو بحسب الوقت.
+     *  وتُعتمد الأولى المقبولة في وقتها، فإن كانت السابقة في غير وقتها حلّت محلّها هذه إن كانت في وقتها. */
     private void record(Context c, long ms, int n) {
         String date = Store.today();
         JSONObject cfg = Store.cfg(c);
         JSONObject d = Store.day(c, date);
         double t = Store.minOf(ms);
         try {
-            String key = recordedKey;
-            if (key == null) {
-                double[] p = Scheduler.plan(cfg, d);
+            double[] p = Scheduler.plan(cfg, d);
+            String key = null, how;
+            if (pendingKind != null && ms - pendingTs < 10 * 60000L) { key = pendingKind; how = "من زر «" + label(key) + "» في تطبيق الوزارة"; }
+            else if (appKind != null && ms - appKindTs < 15 * 60000L) { key = appKind; how = "من بطاقة «" + label(key) + "» في «بصمتي»"; }
+            else {
+                how = "بحسب وقتها";
                 if (!d.has("in") && !d.has("bioIn")) key = "in";
                 else if (p != null && !d.has("pres") && !d.optBoolean("exempt") && t >= p[0] - 15 && t <= p[1] + 90) key = "pres";
                 else if (p != null && !d.has("out") && t >= p[0]) key = "out";
-                else return;
             }
-            String label;
+            pendingKind = null;
+            if (key == null) return;
+            boolean ok = valid(key, t, p);
             if ("in".equals(key)) {
-                // الحضور تمرّره الواجهة بقواعدها (التأخير أو الاستئذان الصباحي) حين تُفتح.
+                if (d.has("in") || d.has("bioIn")) return;   // الحضور: الأولى المقبولة هي المعتمدة
                 d.put("bioIn", t); d.put("lo", t); d.put("hi", t);
-                label = "الحضور";
             } else {
+                if (d.has(key) && (valid(key, d.getDouble(key), p) || !ok)) return;
                 d.put(key, t);
-                label = "pres".equals(key) ? "التواجد" : "الانصراف";
             }
-            recordedKey = key;
             Store.putDay(c, date, d);
             Notifier.doneAlerts(c);
             Scheduler.schedule(c);
-            Notifier.detect(c, "رُصدت بصمة " + label + " " + Store.fmt(t),
-                    (n == 0 ? "من نافذة «تم تسجيل البصمة بنجاح» في تطبيق الوزارة. " : n >= 3 ? "اعتمدتُ آخر محاولة في تطبيق الوزارة. " : "من بصمة أخذ الصورة في تطبيق الوزارة. ")
-                            + ("in".equals(key) ? "افتح «بصمتي» لاعتمادها." : "سُجّلت في «بصمتي»، ويمكنك تعديلها من التطبيق."),
+            Notifier.detect(c, "رُصدت بصمة " + label(key) + " " + Store.fmt(t),
+                    "من نافذة «تم تسجيل البصمة بنجاح»، " + how + "."
+                            + (ok ? "" : " تنبيه: جاءت في غير وقتها، وتُعتمد التالية إن كانت في وقتها.")
+                            + ("in".equals(key) ? " افتح «بصمتي» لاعتمادها." : ""),
                     null, null);
         } catch (JSONException ignored) { }
+    }
+
+    private static String label(String k) { return "in".equals(k) ? "الحضور" : "pres".equals(k) ? "التواجد" : "الانصراف"; }
+
+    /** هل البصمة في وقتها؟ التواجد داخل نافذته، والانصراف بعد موعده. */
+    private static boolean valid(String k, double t, double[] p) {
+        if ("in".equals(k) || p == null) return true;
+        if ("pres".equals(k)) return p[0] < 0 || (t >= p[0] - 0.02 && t <= p[1] + 0.02);
+        return t >= p[2] - 0.02;
     }
 
     @Override public void onInterrupt() { }
