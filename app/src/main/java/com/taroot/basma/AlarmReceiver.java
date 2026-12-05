@@ -17,6 +17,7 @@ public class AlarmReceiver extends BroadcastReceiver {
         String a = intent.getAction();
         if (ACT_IN.equals(a) || ACT_PRES.equals(a) || ACT_OUT.equals(a)) Notifier.doneAlerts(c);
         if (a == null) return;
+        if (Intent.ACTION_BOOT_COMPLETED.equals(a) || Intent.ACTION_MY_PACKAGE_REPLACED.equals(a)) Edge.start(c);
         switch (a) {
             case Scheduler.ACT_ALERT:
                 String kind = intent.getStringExtra("kind");
