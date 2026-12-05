@@ -1410,6 +1410,7 @@ function renderRules(){
       ${row(I.notif,"الإشعارات","ليصلك التنبيه قبل البصمة","sNotif")}
       ${row(I.exact,"المنبهات الدقيقة","ليرنّ التنبيه في ثانيته بالضبط","sExact")}
       ${row(I.usage,"الوصول إلى الاستخدام","ليعرف التطبيق متى فتحت تطبيق الوزارة","sUsage")}
+      ${N.edgeCan?row(N.edgeCan(),"الظهور فوق التطبيقات","ليظهر نتوء «بصمتي» على حافة الشاشة","sEdge"):""}
       ${row(I.moe,"تطبيق «وزارة التربية - الكويت»",I.moe?"مثبّت على هاتفك":"غير مثبّت","sMoe")}
       <div class="li setrow"><span class="sic">🔋</span><span class="stx"><b>البطارية</b><small class="muted">في هواتف هونر وهواوي: تشغيل التطبيقات ← بصمتي المرنة ← إدارة يدوية، ثم فعّل الخيارات الثلاثة.</small></span><button class="btn ghost" style="min-height:40px;font-size:14px;padding:6px 12px" id="sBat">افتح</button></div>
     </div></div>`}
@@ -1468,6 +1469,11 @@ function renderRules(){
   <p class="muted">حين تضغط في تطبيق الوزارة زر <b>حضور</b> أو <b>تواجد</b> أو <b>إنصراف</b> ثم تظهر نافذة <b>«تم تسجيل البصمة بنجاح»</b>، يسجّل «بصمتي» وقتها بالثانية في تلك البصمة وهو في الخلفية. وتُعتمد الأولى المقبولة في وقتها، فإن كانت في غير وقتها اعتُمدت التي بعدها. لا يقرأ غير تطبيق الوزارة، ولا يرسل شيئًا خارج الهاتف.</p>
   <div class="row" style="margin-top:8px"><button class="btn ${Native.bioOn()?"primary":"ghost"}" style="flex:1" id="bioBtn">${Native.bioOn()?"✅ الاستشعار مُفعَّل":"🖐️ فعّل الاستشعار من الإعدادات"}</button></div>
   <p class="muted" style="font-size:12px">في صفحة «إمكانية الوصول» اختر «استشعار بصمة الوزارة» ثم شغّله.</p></div>`:""}
+  ${N&&N.edgeCan?`<div class="card"><h3>🔘 نتوء الشاشة</h3>
+  <p class="muted">لسان ذهبي صغير بارز على حافة الشاشة ما دام «بصمتي» فعّالًا ذلك اليوم (6:00 ص – 3:00 م) والتطبيق مغلق، يعرض البصمة القادمة ووقتها. اضغطه يفتح التطبيق، واسحبه لتحريكه، واضغطه طويلًا لإخفائه بقية اليوم. ويختفي وحده بعد نهاية الدوام.</p>
+  <div class="row" style="margin-top:8px"><button class="btn ${c.edgeOn!==false?"primary":"ghost"}" style="flex:1" id="edgeOn">${c.edgeOn!==false?"🔘 النتوء: مُفعَّل":"النتوء: مُطفأ"}</button></div>
+  ${N.edgeCan()?"":`<div class="row" style="margin-top:8px"><button class="btn ok" style="flex:1" id="edgePerm">اسمح بالظهور فوق التطبيقات</button></div>`}
+  <div class="row" style="margin-top:8px"><button class="btn ghost" style="flex:1" id="edgeShow">أعِد إظهاره إن أخفيته اليوم</button></div></div>`:""}
   <div class="card bellcard"><h3>🔔 جرس الهاتف القوي</h3>
   <p class="muted" style="text-align:center">${N?"عند كل تنبيه بصمة يرن الهاتف بنغمة المنبّه بأعلى صوت مع اهتزاز قوي، ولا يُسكته زر الصوت ولا سحب الإشعار ولا فتح التطبيق؛ يتوقف فقط حين تسجّل البصمة («بصمتُ…» في التطبيق أو في الإشعار)، أو بعد 10 دقائق للسلامة.":"في نسخة أندرويد يرن الهاتف بنغمة المنبّه وبأعلى صوت عند كل تنبيه. أما هنا فيرن التطبيق بصوت قوي ما دام مفتوحًا."}</p>
   <div class="row" style="margin-top:8px"><button class="btn ${c.loudBell!==false?"primary":"ghost"}" style="flex:1" id="bellLoud">${c.loudBell!==false?"🔔 الجرس القوي: مُفعَّل":"🔕 الجرس القوي: مُطفأ"}</button></div>
@@ -1489,6 +1495,10 @@ function renderRules(){
   $("cRole").onchange=()=>$("cStage").onchange();
   $("bioBtn")&&($("bioBtn").onclick=()=>{try{Native.openBio()}catch(e){}});
   $("bellLoud").onclick=()=>{S.cfg.loudBell=S.cfg.loudBell===false;save();try{nativeSync()}catch(e){}toast(S.cfg.loudBell?"🔔 فُعّل الجرس القوي لتنبيهات البصمة.":"🔕 أُطفئ الجرس القوي، ويبقى صوت الإشعار العادي.");const bl=$("bellLoud");bl.textContent=S.cfg.loudBell?"🔔 الجرس القوي: مُفعَّل":"🔕 الجرس القوي: مُطفأ";bl.classList.toggle("primary",S.cfg.loudBell);bl.classList.toggle("ghost",!S.cfg.loudBell)};
+  $("edgeOn")&&($("edgeOn").onclick=()=>{S.cfg.edgeOn=S.cfg.edgeOn===false;save();try{nativeSync()}catch(e){}if(S.cfg.edgeOn&&!N.edgeCan()){toast("اسمح لـ«بصمتي» بالظهور فوق التطبيقات ليظهر النتوء.");try{N.edgePerm()}catch(e){}}else toast(S.cfg.edgeOn?"🔘 فُعّل نتوء الشاشة.":"أُطفئ نتوء الشاشة.");renderRules()});
+  $("edgePerm")&&($("edgePerm").onclick=()=>{try{N.edgePerm()}catch(e){}});
+  $("edgeShow")&&($("edgeShow").onclick=()=>{try{N.edgeShow()}catch(e){}toast("سيظهر النتوء حين تغلق التطبيق في نطاق الدوام.")});
+  $("sEdge")&&($("sEdge").onclick=()=>{try{N.edgePerm()}catch(e){}});
   $("bellTest").onclick=()=>{BELL.preview();toast(N?"🔔 هذا صوت الجرس بنغمتك، ويتوقف وحده بعد 15 ثانية.":"🔔 هذا صوت الجرس داخل التطبيق بنغمتك.")};
   $("cSchool").onchange=()=>{$("cStage").innerHTML=stageOpts($("cSchool").value,$("cStage").value);$("cStage").onchange()};
   $("cStage").onchange=()=>{const s=STG($("cSchool").value,$("cStage").value,$("cRole").value);$("cE").value=toHHMM(s.earliest);$("cG").value=toHHMM(s.graceEnd);$("cL").value=toHHMM(s.latestOut);$("cW").value=hmStr(s.workMin);toast(`ضُبطت أوقات المرحلة ${s.label}. اضغط «احفظ الإعدادات».`)};

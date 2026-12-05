@@ -52,6 +52,8 @@ public class WatchService extends Service {
         long u = intent != null ? intent.getLongExtra("until", 0) : 0;
         until = Math.max(until, u);
         startFg();
+        Edge.serviceOn = true;
+        Edge.sync(this);
         if (handler == null) {
             handler = new Handler(Looper.getMainLooper());
             lastEventTs = System.currentTimeMillis() - 90_000;
@@ -93,6 +95,7 @@ public class WatchService extends Service {
                 return;
             }
             refreshDuty();
+            Edge.refresh();
             handler.postDelayed(this, TICK);
         }
     };
@@ -177,6 +180,8 @@ public class WatchService extends Service {
     }
 
     private void finish() {
+        Edge.serviceOn = false;
+        Edge.hide(this);
         if (handler != null) handler.removeCallbacksAndMessages(null);
         handler = null;
         if (Build.VERSION.SDK_INT >= 33) stopForeground(STOP_FOREGROUND_REMOVE);
@@ -186,6 +191,8 @@ public class WatchService extends Service {
 
     @Override
     public void onDestroy() {
+        Edge.serviceOn = false;
+        Edge.hide(this);
         if (handler != null) handler.removeCallbacksAndMessages(null);
         super.onDestroy();
     }

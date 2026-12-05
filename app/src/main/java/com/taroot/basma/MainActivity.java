@@ -119,8 +119,15 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> faceCallback;
 
     @Override
+    protected void onPause() {
+        super.onPause();
+        Edge.setAppVisible(this, false);
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
+        Edge.setAppVisible(this, true);
         if (web != null) web.evaluateJavascript("window.onNativeResume&&window.onNativeResume()", null);
     }
 
@@ -236,6 +243,7 @@ public class MainActivity extends Activity {
         public void setConfig(String json) {
             Store.putCfg(MainActivity.this, json);
             Scheduler.schedule(MainActivity.this);
+            runOnUiThread(() -> Edge.sync(MainActivity.this));
         }
 
         @JavascriptInterface
@@ -308,6 +316,23 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void testBell() { Ringer.ring(MainActivity.this); }
+
+        /** نتوء الشاشة: هل الإذن ممنوح؟ */
+        @JavascriptInterface
+        public boolean edgeCan() { return Edge.canDraw(MainActivity.this); }
+
+        /** صفحة إذن «الظهور فوق التطبيقات». */
+        @JavascriptInterface
+        public void edgePerm() {
+            open(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
+        }
+
+        /** يعيد النتوء إن أُخفي بالضغط الطويل. */
+        @JavascriptInterface
+        public void edgeShow() {
+            Store.prefs(MainActivity.this).edit().remove("edgeHide").apply();
+            runOnUiThread(() -> Edge.sync(MainActivity.this));
+        }
 
         /** نغمات الهاتف: منبهات ورنات وإشعارات. */
         @JavascriptInterface
