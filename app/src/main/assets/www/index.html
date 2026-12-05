@@ -663,6 +663,26 @@ details.tip ol li,#v-rules .card p,#v-forgot .card p,#v-forgot li{font-size:15px
 .hero .disc{grid-column:1/-1!important;grid-row:3;text-align:center;padding-inline-start:46px;padding-inline-end:72px;box-sizing:border-box;width:100%}
 .hero .iconbtn.corner.cR{grid-column:1/-1!important;justify-self:start}
 .hero .iconbtn.corner.cL{grid-column:1/-1!important;justify-self:end;width:62px!important;padding:0!important;justify-content:center}
+
+/* النوافذ تتكيّف مع الكيبورد: تقصر إلى المساحة الظاهرة وتُمرَّر بالإصبع */
+.modal{top:var(--vvt,0px)!important;bottom:auto!important;height:var(--vvh,100dvh)!important}
+.sheet{max-height:calc(var(--vvh,100dvh) - 8px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;box-sizing:border-box}
+/* التكيّف التلقائي مع الشاشات: الهاتف، والتابلت والآيباد قائمَين ومائلَين */
+@media (min-width:700px){
+  .app{max-width:780px!important;zoom:1.14}
+  nav.tabs .in{max-width:640px!important}
+  .modal{align-items:center!important}
+  .sheet{max-width:600px!important;border-radius:26px!important;zoom:1.1}
+  #toast{max-width:560px!important}
+}
+@media (min-width:1000px) and (orientation:landscape){
+  .app{max-width:1180px!important;zoom:1.08}
+  #v-today.on:has(>:nth-child(4)){display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px;align-items:start}
+  #v-today.on:has(>:nth-child(4))>*{grid-column:2;min-width:0}
+  #v-today.on:has(>:nth-child(4))>.glow-edge{grid-column:1;grid-row:1/span 30;position:sticky;top:10px}
+  #v-rules.on,#v-forgot.on{columns:2;column-gap:16px}
+  #v-rules.on>*,#v-forgot.on>*{break-inside:avoid}
+}
 </style>
 <script>/* المظهر: «تسويق» الفاتح افتراضيًا، والداكن الأصلي بضغطة؛ يُحفظ الاختيار على الجهاز */
 (function(){var d=false;try{d=localStorage.getItem("basma-theme")==="dark"}catch(e){}
@@ -1626,6 +1646,13 @@ const t=new Date();document.getElementById("today").textContent=`${t.getDate()}/
 if(!S.since){S.since=dkey();save()}
 if(!S.cfg.budget)setTimeout(openWho,2200);
 purge();nativeSync();paintCard();
+/* الكيبورد: يتابع المساحة الظاهرة، ويُبقي الحقل المكتوب فيه في وسطها */
+(function(){const vv=window.visualViewport,R=document.documentElement.style;
+  function fit(){if(!vv)return;R.setProperty("--vvh",vv.height+"px");R.setProperty("--vvt",vv.offsetTop+"px")}
+  if(vv){vv.addEventListener("resize",fit);vv.addEventListener("scroll",fit);fit()}
+  document.addEventListener("focusin",e=>{const t=e.target;if(!t.matches||!t.matches("input,select,textarea"))return;
+    const go=()=>{try{t.scrollIntoView({block:"center",behavior:"smooth"})}catch(x){}};setTimeout(go,250);setTimeout(go,600)});
+  addEventListener("resize",()=>{const a=document.activeElement;if(a&&a.matches&&a.matches("input,textarea"))setTimeout(()=>{try{a.scrollIntoView({block:"center"})}catch(x){}},80)})})();
 /* الفقرة بلا نقطة في اللوائح تبدأ مع نصوص النقاط نفسها */
 function fixAr(){document.querySelectorAll("#v-rules .card p:not(.src):not(.muted)").forEach(p=>{if(!/^\s*•/.test(p.textContent))p.classList.add("nb")})}
 /* النصوص الطويلة: يظهر أولها (موضوعها) في سطرين، و«المزيد» يكشف بقيتها */
