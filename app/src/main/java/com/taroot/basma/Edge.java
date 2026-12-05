@@ -29,7 +29,29 @@ final class Edge {
     private Edge() { }
 
     private static TabView view;
-    private static boolean appVisible;
+    private static boolean appVisible, testing;
+    static String lastErr = "";
+
+    /** «always» دائم الظهور، أو «duty» في وقت التفعيل فقط (6:00 ص – 3:00 م في أيام الدوام، أو دائمًا مع نظام الاحتساب). */
+    static String mode(Context c) { return Store.cfg(c).optString("edgeMode", "always"); }
+
+    static boolean inWindow(Context c) {
+        if (!"duty".equals(mode(c))) return true;
+        if (Scheduler.test(c)) return true;
+        double m = Store.minOf(System.currentTimeMillis());
+        return Store.workday(0) && m >= Scheduler.DAY_FROM && m < Scheduler.DAY_TO;
+    }
+
+    static boolean shown() { return view != null; }
+
+    /** يُظهر النتوء الآن 10 ثوانٍ للتجربة، ولو كان التطبيق مفتوحًا. */
+    static void test(Context c) {
+        Context app = c.getApplicationContext();
+        if (!canDraw(app)) { lastErr = "لم يُمنح إذن الظهور فوق التطبيقات"; return; }
+        testing = true;
+        show(app);
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> { testing = false; sync(app); }, 10_000);
+    }
 
     static boolean enabled(Context c) { return Store.cfg(c).optBoolean("edgeOn", true); }
 
@@ -42,7 +64,7 @@ final class Edge {
     static void start(Context c) {
         Context app = c.getApplicationContext();
         if (allowed(app)) {
-            try { app.startForegroundService(new Intent(app, EdgeService.class)); } catch (Exception ignored) { }
+            try { app.startForegroundService(new Intent(app, EdgeService.class)); } catch (Exception e) { lastErr = "تعذّر بدء الخدمة: " + e; }
         } else {
             try { app.stopService(new Intent(app, EdgeService.class)); } catch (Exception ignored) { }
             hide(app);
@@ -58,7 +80,7 @@ final class Edge {
     static void sync(Context c) {
         Context app = c.getApplicationContext();
         boolean hiddenToday = Store.today().equals(Store.prefs(app).getString("edgeHide", ""));
-        boolean want = !appVisible && allowed(app) && !hiddenToday;
+        boolean want = testing || (!appVisible && allowed(app) && !hiddenToday && inWindow(app));
         if (want) show(app); else hide(app);
     }
 
@@ -122,7 +144,10 @@ final class Edge {
         try {
             wm.addView(v, lp);
             view = v;
-        } catch (Exception ignored) { }
+            lastErr = "";
+        } catch (Exception e) {
+            lastErr = String.valueOf(e.getMessage() != null ? e.getMessage() : e);
+        }
     }
 
     static void hide(Context c) {
