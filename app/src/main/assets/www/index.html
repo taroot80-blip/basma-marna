@@ -1519,13 +1519,13 @@ function renderRules(){
   <div class="row" style="margin-top:8px"><button class="btn ${Native.bioOn()?"primary":"ghost"}" style="flex:1" id="bioBtn">${Native.bioOn()?"✅ الاستشعار مُفعَّل":"🖐️ فعّل الاستشعار من الإعدادات"}</button></div>
   <p class="muted" style="font-size:12px">في صفحة «إمكانية الوصول» اختر «استشعار بصمة الوزارة» ثم شغّله.</p></div>`:""}
   ${N&&N.edgeCan?`<div class="card"><h3>🔘 نتوء الشاشة</h3>
-  <p class="muted">لسان ذهبي صغير بارز على حافة الشاشة في كل الأوقات ما دام مفعّلًا والتطبيق مغلق، يعرض البصمة القادمة ووقتها. اضغطه يفتح التطبيق، واسحبه لتحريكه، واضغطه طويلًا لإخفائه بقية اليوم، وأطفئه نهائيًا بالزر أدناه.</p>
+  <p class="muted">لسان ذهبي صغير بارز على حافة الشاشة في كل الأوقات ما دام مفعّلًا والتطبيق مغلق، يعرض البصمة القادمة ووقتها. اضغطه يفتح التطبيق، واسحبه لتحريكه، واضغطه طويلًا لإخفائه بقية اليوم. ولإعادته اسحب شريط الإشعارات واضغط «أظهر النتوء»، أو اضغط «↩️ أعِد إظهار النتوء» هنا. وأطفئه نهائيًا بالزر أدناه.</p>
   <div class="row" style="margin-top:8px"><button class="btn ${c.edgeOn!==false?"primary":"ghost"}" style="flex:1" id="edgeOn">${c.edgeOn!==false?"🔘 النتوء: مُفعَّل":"النتوء: مُطفأ"}</button></div>
   <div class="row" style="margin-top:8px"><button class="btn ${(c.edgeMode||"always")==="always"?"primary":"ghost"}" style="flex:1" data-edge-mode="always">دائم الظهور</button><button class="btn ${c.edgeMode==="duty"?"primary":"ghost"}" style="flex:1" data-edge-mode="duty">في وقت التفعيل فقط</button></div>
   <div class="row" style="margin-top:8px"><button class="btn ok" style="flex:1" id="edgeTest">🧪 أظهره الآن للتجربة</button></div>
   <p class="muted" id="edgeStat" style="font-size:12.5px;margin-top:8px"></p>
   ${N.edgeCan()?"":`<div class="row" style="margin-top:8px"><button class="btn ok" style="flex:1" id="edgePerm">اسمح بالظهور فوق التطبيقات</button></div>`}
-  <div class="row" style="margin-top:8px"><button class="btn ghost" style="flex:1" id="edgeShow">أعِد إظهاره إن أخفيته اليوم</button></div></div>`:""}
+  <div class="row" style="margin-top:8px"><button class="btn ghost" style="flex:1" id="edgeShow">↩️ أعِد إظهار النتوء</button></div></div>`:""}
   <div class="card bellcard"><h3>🔔 جرس الهاتف القوي</h3>
   <p class="muted" style="text-align:center">${N?"عند كل تنبيه بصمة يرن الهاتف بنغمة المنبّه بأعلى صوت مع اهتزاز قوي، ولا يُسكته زر الصوت ولا سحب الإشعار ولا فتح التطبيق؛ يتوقف فقط حين تسجّل البصمة («بصمتُ…» في التطبيق أو في الإشعار)، أو بعد 10 دقائق للسلامة.":"في نسخة أندرويد يرن الهاتف بنغمة المنبّه وبأعلى صوت عند كل تنبيه. أما هنا فيرن التطبيق بصوت قوي ما دام مفتوحًا."}</p>
   <div class="row" style="margin-top:8px"><button class="btn ${c.loudBell!==false?"primary":"ghost"}" style="flex:1" id="bellLoud">${c.loudBell!==false?"🔔 الجرس القوي: مُفعَّل":"🔕 الجرس القوي: مُطفأ"}</button></div>
