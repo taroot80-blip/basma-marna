@@ -12,6 +12,7 @@ import android.os.Looper;
 /** خدمة نتوء الشاشة: تُبقي اللسان بارزًا في كل الأوقات ما دام مفعّلًا، مستقلةً عن نطاق الدوام. */
 public class EdgeService extends Service {
     static final int ID = 9;
+    static boolean running;
     private Handler h;
     private final Runnable tick = new Runnable() {
         @Override public void run() {
@@ -37,7 +38,8 @@ public class EdgeService extends Service {
         try {
             if (Build.VERSION.SDK_INT >= 34) startForeground(ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
             else startForeground(ID, n);
-        } catch (Exception e) { stopSelf(); return START_NOT_STICKY; }
+        } catch (Exception e) { Edge.lastErr = "تعذّر تشغيل خدمة النتوء: " + e; stopSelf(); return START_NOT_STICKY; }
+        running = true;
         if (h == null) { h = new Handler(Looper.getMainLooper()); h.post(tick); }
         else Edge.sync(this);
         return START_STICKY;
@@ -45,6 +47,7 @@ public class EdgeService extends Service {
 
     @Override
     public void onDestroy() {
+        running = false;
         if (h != null) h.removeCallbacksAndMessages(null);
         Edge.hide(this);
         super.onDestroy();

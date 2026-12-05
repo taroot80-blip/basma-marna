@@ -328,6 +328,20 @@ public class MainActivity extends Activity {
             open(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
         }
 
+        /** حال النتوء لعرضها في «اللوائح». */
+        @JavascriptInterface
+        public String edgeStatus() {
+            try {
+                return new JSONObject().put("can", Edge.canDraw(MainActivity.this)).put("on", Edge.enabled(MainActivity.this))
+                        .put("mode", Edge.mode(MainActivity.this)).put("running", EdgeService.running)
+                        .put("shown", Edge.shown()).put("err", Edge.lastErr).toString();
+            } catch (JSONException e) { return "{}"; }
+        }
+
+        /** يُظهر النتوء الآن للتجربة. */
+        @JavascriptInterface
+        public void edgeTest() { runOnUiThread(() -> { Edge.start(MainActivity.this); Edge.test(MainActivity.this); }); }
+
         /** يعيد النتوء إن أُخفي بالضغط الطويل. */
         @JavascriptInterface
         public void edgeShow() {

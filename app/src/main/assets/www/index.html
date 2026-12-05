@@ -1514,6 +1514,9 @@ function renderRules(){
   ${N&&N.edgeCan?`<div class="card"><h3>🔘 نتوء الشاشة</h3>
   <p class="muted">لسان ذهبي صغير بارز على حافة الشاشة في كل الأوقات ما دام مفعّلًا والتطبيق مغلق، يعرض البصمة القادمة ووقتها. اضغطه يفتح التطبيق، واسحبه لتحريكه، واضغطه طويلًا لإخفائه بقية اليوم، وأطفئه نهائيًا بالزر أدناه.</p>
   <div class="row" style="margin-top:8px"><button class="btn ${c.edgeOn!==false?"primary":"ghost"}" style="flex:1" id="edgeOn">${c.edgeOn!==false?"🔘 النتوء: مُفعَّل":"النتوء: مُطفأ"}</button></div>
+  <div class="row" style="margin-top:8px"><button class="btn ${(c.edgeMode||"always")==="always"?"primary":"ghost"}" style="flex:1" data-edge-mode="always">دائم الظهور</button><button class="btn ${c.edgeMode==="duty"?"primary":"ghost"}" style="flex:1" data-edge-mode="duty">في وقت التفعيل فقط</button></div>
+  <div class="row" style="margin-top:8px"><button class="btn ok" style="flex:1" id="edgeTest">🧪 أظهره الآن للتجربة</button></div>
+  <p class="muted" id="edgeStat" style="font-size:12.5px;margin-top:8px"></p>
   ${N.edgeCan()?"":`<div class="row" style="margin-top:8px"><button class="btn ok" style="flex:1" id="edgePerm">اسمح بالظهور فوق التطبيقات</button></div>`}
   <div class="row" style="margin-top:8px"><button class="btn ghost" style="flex:1" id="edgeShow">أعِد إظهاره إن أخفيته اليوم</button></div></div>`:""}
   <div class="card bellcard"><h3>🔔 جرس الهاتف القوي</h3>
@@ -1539,6 +1542,11 @@ function renderRules(){
   $("bellLoud").onclick=()=>{S.cfg.loudBell=S.cfg.loudBell===false;save();try{nativeSync()}catch(e){}toast(S.cfg.loudBell?"🔔 فُعّل الجرس القوي لتنبيهات البصمة.":"🔕 أُطفئ الجرس القوي، ويبقى صوت الإشعار العادي.");const bl=$("bellLoud");bl.textContent=S.cfg.loudBell?"🔔 الجرس القوي: مُفعَّل":"🔕 الجرس القوي: مُطفأ";bl.classList.toggle("primary",S.cfg.loudBell);bl.classList.toggle("ghost",!S.cfg.loudBell)};
   $("edgeOn")&&($("edgeOn").onclick=()=>{S.cfg.edgeOn=S.cfg.edgeOn===false;save();try{nativeSync()}catch(e){}if(S.cfg.edgeOn&&!N.edgeCan()){toast("اسمح لـ«بصمتي» بالظهور فوق التطبيقات ليظهر النتوء.");try{N.edgePerm()}catch(e){}}else toast(S.cfg.edgeOn?"🔘 فُعّل نتوء الشاشة.":"أُطفئ نتوء الشاشة.");renderRules()});
   $("edgePerm")&&($("edgePerm").onclick=()=>{try{N.edgePerm()}catch(e){}});
+  document.querySelectorAll("[data-edge-mode]").forEach(b=>b.onclick=()=>{S.cfg.edgeMode=b.dataset.edgeMode;save();try{nativeSync()}catch(e){}toast(S.cfg.edgeMode==="duty"?"النتوء يظهر في وقت التفعيل فقط (6:00 ص – 3:00 م في أيام الدوام).":"النتوء دائم الظهور.");renderRules()});
+  $("edgeTest")&&($("edgeTest").onclick=()=>{try{N.edgeTest()}catch(e){}setTimeout(edgePaint,700);toast("إن كان كل شيء سليمًا يبرز النتوء الآن على حافة الشاشة اليمنى 10 ثوانٍ.")});
+  function edgePaint(){const el=$("edgeStat");if(!el||!N.edgeStatus)return;let s={};try{s=JSON.parse(N.edgeStatus())}catch(e){}
+    el.innerHTML=`الإذن: ${s.can?"✅ ممنوح":"⚠️ غير ممنوح"} · الخدمة: ${s.running?"✅ تعمل":"⏸️ متوقفة"} · على الشاشة الآن: ${s.shown?"نعم":"لا"}${s.err?`<br>⚠️ ${esc(s.err)}`:""}`}
+  edgePaint();
   $("edgeShow")&&($("edgeShow").onclick=()=>{try{N.edgeShow()}catch(e){}toast("سيظهر النتوء حين تغلق التطبيق.")});
   $("sEdge")&&($("sEdge").onclick=()=>{try{N.edgePerm()}catch(e){}});
   $("bellTest").onclick=()=>{BELL.preview();toast(N?"🔔 هذا صوت الجرس بنغمتك، ويتوقف وحده بعد 15 ثانية.":"🔔 هذا صوت الجرس داخل التطبيق بنغمتك.")};
