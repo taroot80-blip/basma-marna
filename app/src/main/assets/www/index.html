@@ -629,6 +629,14 @@ details.tip ol li::marker{color:var(--tgold)!important}
 #v-rules .card p,#v-rules .card p.nb,.notes li{text-indent:0!important;padding-inline-start:0!important}
 #v-forgot p.muted{text-indent:0;padding-inline-start:0}
 #mAbout p.muted{text-align:center!important;text-align-last:center!important}
+
+/* إعداد الهاتف: العلامات في عمود واحد من بداية السطر، والنص بعدها منسّق من اليمين */
+.li.setrow{display:flex!important;align-items:flex-start!important;justify-content:flex-start!important;gap:10px;text-align:right!important;direction:rtl}
+.li.setrow .sic{flex:0 0 28px;width:28px;font-size:22px;line-height:1.35;text-align:center}
+.li.setrow .stx{flex:1 1 auto;min-width:0;text-align:right!important}
+.li.setrow .stx b{display:block;text-align:right}
+.li.setrow .stx small{display:block;margin-top:2px;text-align:justify;text-align-last:right;line-height:1.7}
+.li.setrow .btn{flex:0 0 auto;align-self:center;margin-inline-start:auto}
 </style>
 <script>/* المظهر: «تسويق» الفاتح افتراضيًا، والداكن الأصلي بضغطة؛ يُحفظ الاختيار على الجهاز */
 (function(){var d=false;try{d=localStorage.getItem("basma-theme")==="dark"}catch(e){}
@@ -1392,13 +1400,13 @@ function renderRules(){
   const c=C();
   let setup="";
   if(N){let I={};try{I=JSON.parse(N.info())}catch(e){}
-    const row=(ok,t,sub,id)=>`<div class="li"><span>${ok?"✅":"⚠️"} <b>${t}</b><br><small class="muted">${sub}</small></span>${ok?"":`<button class="btn ghost" style="min-height:40px;font-size:14px;padding:6px 12px" id="${id}">اضبط</button>`}</div>`;
+    const row=(ok,t,sub,id)=>`<div class="li setrow"><span class="sic">${ok?"✅":"⚠️"}</span><span class="stx"><b>${t}</b><small class="muted">${sub}</small></span>${ok?"":`<button class="btn ghost" style="min-height:40px;font-size:14px;padding:6px 12px" id="${id}">اضبط</button>`}</div>`;
     setup=`<div class="card"><h3>إعداد الهاتف</h3><p class="muted">ليعمل الالتقاط التلقائي والتنبيه والتطبيق مغلق.</p><div class="list">
       ${row(I.notif,"الإشعارات","ليصلك التنبيه قبل البصمة","sNotif")}
       ${row(I.exact,"المنبهات الدقيقة","ليرنّ التنبيه في ثانيته بالضبط","sExact")}
       ${row(I.usage,"الوصول إلى الاستخدام","ليعرف التطبيق متى فتحت تطبيق الوزارة","sUsage")}
       ${row(I.moe,"تطبيق «وزارة التربية - الكويت»",I.moe?"مثبّت على هاتفك":"غير مثبّت","sMoe")}
-      <div class="li"><span>🔋 <b>البطارية</b><br><small class="muted">في Honor وHuawei: تشغيل التطبيقات ← بصمتي المرنة ← إدارة يدوية وفعّل الخيارات الثلاثة</small></span><button class="btn ghost" style="min-height:40px;font-size:14px;padding:6px 12px" id="sBat">افتح</button></div>
+      <div class="li setrow"><span class="sic">🔋</span><span class="stx"><b>البطارية</b><small class="muted">في هواتف هونر وهواوي: تشغيل التطبيقات ← بصمتي المرنة ← إدارة يدوية، ثم فعّل الخيارات الثلاثة.</small></span><button class="btn ghost" style="min-height:40px;font-size:14px;padding:6px 12px" id="sBat">افتح</button></div>
     </div></div>`}
   document.getElementById("v-rules").innerHTML=setup+`
   ${c.cadre==="sup"?`<div class="card soon"><h3>⏳ موجه فني</h3><p style="text-align:center;font-weight:800;color:var(--gold)">قريبًا تتوفر خدمة الموجه الفني</p><p style="text-align:center">اللوائح المنظمة لدوام الموجه الفني وبصماته غير متوفرة الآن، وتُضاف حين تكتمل.</p><p class="muted" style="text-align:center">الأزرار تعمل الآن بمواعيد تقريبية للتعرف العام على التطبيق ومميزاته والتعامل معه، فلا تعتمد عليها رسميًا.</p></div>`:`<div class="card"><h3>مواعيدك وفق النشرة 40/2024</h3>
