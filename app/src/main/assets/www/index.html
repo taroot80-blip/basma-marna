@@ -637,6 +637,11 @@ details.tip ol li::marker{color:var(--tgold)!important}
 .li.setrow .stx b{display:block;text-align:right}
 .li.setrow .stx small{display:block;margin-top:2px;text-align:justify;text-align-last:right;line-height:1.7}
 .li.setrow .btn{flex:0 0 auto;align-self:center;margin-inline-start:auto}
+
+/* «المزيد»: سطران ظاهران من كل نص طويل */
+.cb{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.opened>.cb{display:block;-webkit-line-clamp:unset;overflow:visible}
+.more{display:block;margin:2px 0 0;padding:2px 0;background:none!important;border:0;box-shadow:none!important;color:var(--g7,#F2B632);font:800 13.5px Tajawal,system-ui,sans-serif;cursor:pointer;text-align:right;text-indent:0}
 </style>
 <script>/* المظهر: «تسويق» الفاتح افتراضيًا، والداكن الأصلي بضغطة؛ يُحفظ الاختيار على الجهاز */
 (function(){var d=false;try{d=localStorage.getItem("basma-theme")==="dark"}catch(e){}
@@ -1591,7 +1596,14 @@ if(!S.cfg.budget)setTimeout(openWho,2200);
 purge();nativeSync();paintCard();
 /* الفقرة بلا نقطة في اللوائح تبدأ مع نصوص النقاط نفسها */
 function fixAr(){document.querySelectorAll("#v-rules .card p:not(.src):not(.muted)").forEach(p=>{if(!/^\s*•/.test(p.textContent))p.classList.add("nb")})}
-{const _rr=renderRules;renderRules=function(){const r=_rr.apply(this,arguments);try{fixAr()}catch(e){}return r}}
+/* النصوص الطويلة: يظهر أولها (موضوعها) في سطرين، و«المزيد» يكشف بقيتها */
+function fixMore(root){if(!root)return;root.querySelectorAll(".card p:not(.src):not(.muted):not(.num),.card li:not(.setrow),details.tip ol li").forEach(el=>{
+  if(el.dataset.more||el.closest(".li")||el.querySelector("button,input,select"))return;const t=el.textContent.replace(/\s+/g," ").trim();if(t.length<115)return;
+  el.dataset.more=1;el.innerHTML=`<span class="cb">${el.innerHTML}</span><button type="button" class="more" aria-expanded="false">المزيد ▾</button>`;
+  const b=el.querySelector(".more");b.onclick=e=>{e.stopPropagation();const o=el.classList.toggle("opened");b.textContent=o?"أقل ▴":"المزيد ▾";b.setAttribute("aria-expanded",o)}})}
+{const _rr=renderRules;renderRules=function(){const r=_rr.apply(this,arguments);try{fixAr();fixMore(document.getElementById("v-rules"))}catch(e){}return r}}
+{const _rf=renderForgot;renderForgot=function(){const r=_rf.apply(this,arguments);try{fixMore(document.getElementById("v-forgot"))}catch(e){}return r}}
+try{views.rules=renderRules;views.forgot=renderForgot}catch(e){}
 const start=(location.hash||"#today").slice(1);go(views[start]?start:"today");
 setTimeout(()=>document.getElementById("splash").classList.add("off"),600);
 })();
