@@ -656,6 +656,13 @@ details.tip ol li{padding-inline-start:0!important}
 details.tip ol li::marker{font-size:.9em}
 details.tip ol li,#v-rules .card p,#v-forgot .card p,#v-forgot li{font-size:15px!important;line-height:1.85!important;word-spacing:-.06em}
 #v-rules .card,#v-forgot .card{padding-inline:14px!important}
+
+/* الرأس: سطر الوصف منفصل عن العنوان، وسطر «تطبيق مستقل» في الوسط تمامًا بين الزرين */
+.hero .tools:not(.corner){align-self:start;margin-top:-4px}
+.hero p{margin-top:7px!important}
+.hero .disc{grid-column:1/-1!important;grid-row:3;text-align:center;padding-inline-start:46px;padding-inline-end:72px;box-sizing:border-box;width:100%}
+.hero .iconbtn.corner.cR{grid-column:1/-1!important;justify-self:start}
+.hero .iconbtn.corner.cL{grid-column:1/-1!important;justify-self:end;width:62px!important;padding:0!important;justify-content:center}
 </style>
 <script>/* المظهر: «تسويق» الفاتح افتراضيًا، والداكن الأصلي بضغطة؛ يُحفظ الاختيار على الجهاز */
 (function(){var d=false;try{d=localStorage.getItem("basma-theme")==="dark"}catch(e){}
