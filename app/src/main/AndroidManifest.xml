@@ -61,6 +61,15 @@
             <meta-data android:name="android.accessibilityservice" android:resource="@xml/bio_watch" />
         </service>
         <service
+            android:name=".EdgeService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keeps a small user-enabled tab on the screen edge that shows the user's next fingerprint time and opens the app when tapped." />
+        </service>
+
+        <service
             android:name=".WatchService"
             android:exported="false"
             android:foregroundServiceType="specialUse">

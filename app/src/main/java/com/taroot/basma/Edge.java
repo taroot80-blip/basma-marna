@@ -21,20 +21,33 @@ import org.json.JSONObject;
 
 /**
  * نتوء الشاشة: لسان صغير بارز على حافة الشاشة اليمنى ما دام «بصمتي» فعّالًا ذلك اليوم
- * (من 6:00 ص إلى 3:00 م، مع خدمة الترقّب) والتطبيق مغلق. يعرض البصمة القادمة ووقتها.
+ * في كل الأوقات والتطبيق مغلق. يعرض البصمة القادمة ووقتها.
  * ضغطة تفتح التطبيق، والسحب يحرّكه صعودًا ونزولًا، والضغط الطويل يخفيه بقية اليوم.
- * يختفي إذا أطفأه المستخدم، أو انتهى نطاق الدوام، أو فُتح التطبيق.
+ * يختفي إذا أطفأه المستخدم من «اللوائح»، أو فُتح التطبيق.
  */
 final class Edge {
     private Edge() { }
 
     private static TabView view;
     private static boolean appVisible;
-    static boolean serviceOn;
 
     static boolean enabled(Context c) { return Store.cfg(c).optBoolean("edgeOn", true); }
 
     static boolean canDraw(Context c) { return Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(c); }
+
+    /** النتوء مسموح: مفعّل ومعه إذن الظهور فوق التطبيقات. */
+    static boolean allowed(Context c) { return enabled(c) && canDraw(c); }
+
+    /** يشغّل خدمة النتوء أو يوقفها بحسب الإعداد. */
+    static void start(Context c) {
+        Context app = c.getApplicationContext();
+        if (allowed(app)) {
+            try { app.startForegroundService(new Intent(app, EdgeService.class)); } catch (Exception ignored) { }
+        } else {
+            try { app.stopService(new Intent(app, EdgeService.class)); } catch (Exception ignored) { }
+            hide(app);
+        }
+    }
 
     static void setAppVisible(Context c, boolean v) {
         appVisible = v;
@@ -45,7 +58,7 @@ final class Edge {
     static void sync(Context c) {
         Context app = c.getApplicationContext();
         boolean hiddenToday = Store.today().equals(Store.prefs(app).getString("edgeHide", ""));
-        boolean want = serviceOn && !appVisible && enabled(app) && canDraw(app) && !hiddenToday;
+        boolean want = !appVisible && allowed(app) && !hiddenToday;
         if (want) show(app); else hide(app);
     }
 

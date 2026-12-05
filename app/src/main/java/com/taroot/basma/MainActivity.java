@@ -128,6 +128,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         Edge.setAppVisible(this, true);
+        Edge.start(this);
         if (web != null) web.evaluateJavascript("window.onNativeResume&&window.onNativeResume()", null);
     }
 
@@ -243,7 +244,7 @@ public class MainActivity extends Activity {
         public void setConfig(String json) {
             Store.putCfg(MainActivity.this, json);
             Scheduler.schedule(MainActivity.this);
-            runOnUiThread(() -> Edge.sync(MainActivity.this));
+            runOnUiThread(() -> Edge.start(MainActivity.this));
         }
 
         @JavascriptInterface
