@@ -683,6 +683,10 @@ details.tip ol li,#v-rules .card p,#v-forgot .card p,#v-forgot li{font-size:15px
   #v-rules.on,#v-forgot.on{columns:2;column-gap:16px}
   #v-rules.on>*,#v-forgot.on>*{break-inside:avoid}
 }
+
+/* سطر «تطبيق مستقل» لا يحجب لمس زرَّي الركنين */
+.hero .disc{pointer-events:none}
+.hero .iconbtn.corner{position:relative;z-index:2}
 </style>
 <script>/* المظهر: «تسويق» الفاتح افتراضيًا، والداكن الأصلي بضغطة؛ يُحفظ الاختيار على الجهاز */
 (function(){var d=false;try{d=localStorage.getItem("basma-theme")==="dark"}catch(e){}
@@ -1027,7 +1031,7 @@ function openMoeApp(kind){if(N){try{if(kind&&N.moeIntent)N.moeIntent(kind)}catch
 /* زر الوزارة في كل بطاقة يخبر الاستشعار بنوع البصمة المقصودة */
 document.addEventListener("click",e=>{const b=e.target.closest("[data-moe]");if(!b)return;const ev=b.closest(".ev"),i=ev?parseInt(ev.style.getPropertyValue("--i")):-1;openMoeApp(["in","pres","out"][i]||"")});
 const GUARD="#outEdit,#nowBtn,#mClockBtn,#mVoiceBtn,#mTypeBtn,#mShotBtn,#shotBtn2,#presDone,#presEdit,#outDone,#editIn,#alDone,#pickOk,#pickClear,#typeOk,#presSave,#presClear";
-document.addEventListener("click",e=>{const g=e.target.closest(GUARD);if(g&&!inHours()){e.preventDefault();e.stopImmediatePropagation();if(window.__sfx)window.__sfx.err();toast(OFF_MSG)}},true);
+document.addEventListener("click",e=>{const g=e.target.closest(GUARD);if(g&&!inHours()){e.preventDefault();e.stopImmediatePropagation();if(window.__sfx)window.__sfx.err();toast(offMsg())}},true);
 document.addEventListener("click",e=>{const b=e.target.closest("button,.m,summary");if(!b)return;burstAt(e.clientX||innerWidth/2,e.clientY||innerHeight/2);if(b.closest("nav.tabs"))sfx.tab();else if(b.matches(".ok,#nowBtn,#pickOk,#typeOk"))sfx.ok();else sfx.tap()},true);
 function paintSnd(){const b=document.getElementById("sndBtn");b.classList.toggle("off",!!S.mute);b.querySelector(".w").style.display=S.mute?"none":"";b.querySelector(".x").style.display=S.mute?"":"none";b.setAttribute("aria-label",S.mute?"تشغيل الأصوات":"إطفاء الأصوات")}
 document.getElementById("sndBtn").onclick=()=>{S.mute=!S.mute;save();paintSnd();if(!S.mute)sfx.ok();toast(S.mute?"أُطفئت أصوات الأزرار. يبقى صوت تنبيه البصمة.":"شُغّلت الأصوات.")};
@@ -1209,7 +1213,10 @@ let lastSig="";
 const WORK_FROM=360,WORK_TO=900;
 /* نظام الاحتساب: يلغي قيد 6 صباحًا – 3 ظهرًا للتجربة، ويعود النظام بضغطة ثانية */
 const testOn=()=>!!S.cfg.testMode;
-const inHours=()=>{if(testOn())return true;const n=nowMin();return n>=WORK_FROM&&n<WORK_TO};
+/* الجمعة والسبت عطلة أسبوعية: البصمات مقفلة طوال اليوم، إلا مع نظام الاحتساب للتجربة بأوقات الأيام العادية */
+const isWeekend=()=>{const w=new Date().getDay();return w===5||w===6};
+const inHours=()=>{if(testOn())return true;if(isWeekend())return false;const n=nowMin();return n>=WORK_FROM&&n<WORK_TO};
+const offMsg=()=>isWeekend()?"اليوم عطلة أسبوعية، فالبصمات مقفلة. لتجربة التطبيق بأوقات يوم عادي فعّل ⚡ نظام الاحتساب.":OFF_MSG;
 function paintTest(){document.body.classList.toggle("testmode",testOn());const b=document.getElementById("testBtn");if(b)b.setAttribute("aria-pressed",testOn())}
 function toggleTest(){S.cfg.testMode=!testOn();save();try{nativeSync()}catch(e){}try{pushNative()}catch(e){}paintTest();render();toast(testOn()?"⚡ نظام الاحتساب: مُفعَّل — الأزرار والتنبيهات تعمل في كل وقت للتجربة":"نظام الاحتساب: أُلغي — عاد العمل من 6:00 ص إلى 3:00 م");try{launchFlash()}catch(e){}}
 const OFF_MSG="أنت خارج نطاق الدوام. تعمل أزرار البصمة من 6:00 صباحًا إلى 3:00 عصرًا فقط.";
@@ -1269,7 +1276,7 @@ function render(){try{baynAll()}catch(e){}
     {const e=evalDay(dkey());const vt={ok:"✅ الأمور على ما يرام",bad:"⚠️ هناك مشكلة ما !",leave:"🌿 "+((e.notes&&e.notes[0])||"إجازة"),live:"⏳ اليوم جارٍ",off:"عطلة",none:(e.notes&&e.notes[0])||"لا بيانات لهذا اليوم"}[e.st];
     h+=`<div class="card daysum" style="margin-top:8px;text-align:center"><div class="dsHead"><div class="verdict ${e.st}">${vt}</div><h3 class="num">${niceDate(dkey())}</h3></div>${e.notes&&e.notes.length&&e.st!=="leave"&&e.st!=="off"?`<ul class="notes">${e.notes.map(n=>typeof n==="string"?`<li>${n}</li>`:`<li class="${n.b?"b":n.g?"g":""}">${n.t}</li>`).join("")}</ul>`:""}</div>`}
   }
-  if(!inHours())h=`<div class="banner warn" style="justify-content:center;text-align:center">⏸️ أنت خارج نطاق الدوام<br><small style="font-weight:500">تعمل أزرار البصمة من 6:00 صباحًا إلى 3:00 عصرًا</small></div>`+h;
+  if(!inHours())h=isWeekend()?`<div class="banner info" style="flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:4px"><b style="font-size:20px">🌴 عطلة أسبوعية</b><small style="font-weight:500;line-height:1.7">اليوم ${new Date().getDay()===5?"الجمعة":"السبت"}، والبصمات مقفلة طوال اليوم. لتجربة التطبيق بأوقات يوم عادي فعّل ⚡ نظام الاحتساب.</small></div>`:`<div class="banner warn" style="justify-content:center;text-align:center">⏸️ أنت خارج نطاق الدوام<br><small style="font-weight:500">تعمل أزرار البصمة من 6:00 صباحًا إلى 3:00 عصرًا</small></div>`+h;
   document.body.classList.toggle("offhours",!inHours());
   V.innerHTML=h;lastSig=daySig();
   bindToday();moveHands();tickCd();
