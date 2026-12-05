@@ -9,7 +9,12 @@ import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Insets;
+import android.database.Cursor;
+import android.media.Ringtone;
+import android.media.RingtoneManager;
 import android.net.Uri;
+import android.provider.DocumentsContract;
+import android.provider.OpenableColumns;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.PowerManager;
@@ -42,7 +47,7 @@ import org.json.JSONObject;
 public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
     private static final int BG = 0xFF173A2B;
-    private static final int REQ_IMG = 11, REQ_VOICE = 12, REQ_NOTIF = 13, REQ_FACE = 14;
+    private static final int REQ_IMG = 11, REQ_VOICE = 12, REQ_NOTIF = 13, REQ_FACE = 14, REQ_TONE_SYS = 15, REQ_TONE_FILE = 16;
 
     private WebView web;
 
@@ -162,6 +167,22 @@ public class MainActivity extends Activity {
                 @Override
                 public void done(String json) { js("onOcr", json); }
             });
+        } else if (req == REQ_TONE_SYS || req == REQ_TONE_FILE) {
+            if (res != RESULT_OK || data == null) return;
+            Uri u = req == REQ_TONE_SYS ? (Uri) data.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI) : data.getData();
+            if (u == null) return;
+            String name = "";
+            if (req == REQ_TONE_FILE) {
+                try { getContentResolver().takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch (Exception ignored) { }
+                try (Cursor cu = getContentResolver().query(u, new String[] {OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+                    if (cu != null && cu.moveToFirst()) name = cu.getString(0);
+                } catch (Exception ignored) { }
+                int dot = name.lastIndexOf('.');
+                if (dot > 0) name = name.substring(0, dot);
+            } else {
+                try { Ringtone r = RingtoneManager.getRingtone(this, u); if (r != null) name = r.getTitle(this); } catch (Exception ignored) { }
+            }
+            try { js("onTone", new JSONObject().put("uri", u.toString()).put("name", name).toString()); } catch (JSONException ignored) { }
         } else if (req == REQ_VOICE) {
             JSONArray a = new JSONArray();
             if (res == RESULT_OK && data != null) {
@@ -287,6 +308,33 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void testBell() { Ringer.ring(MainActivity.this); }
+
+        /** نغمات الهاتف: منبهات ورنات وإشعارات. */
+        @JavascriptInterface
+        public void pickPhoneTone() {
+            runOnUiThread(() -> {
+                Intent i = new Intent(RingtoneManager.ACTION_RINGTONE_PICKER);
+                i.putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALL);
+                i.putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "اختر نغمة جرس البصمة");
+                i.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false);
+                i.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true);
+                try { startActivityForResult(i, REQ_TONE_SYS); } catch (Exception ignored) { }
+            });
+        }
+
+        /** نغمة من ملفات الهاتف، ويفتح على مجلد Ringtones حيث يضع نغماته. */
+        @JavascriptInterface
+        public void pickToneFile() {
+            runOnUiThread(() -> {
+                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("audio/*");
+                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+                if (Build.VERSION.SDK_INT >= 26) i.putExtra(DocumentsContract.EXTRA_INITIAL_URI,
+                        Uri.parse("content://com.android.externalstorage.documents/document/primary%3ARingtones"));
+                try { startActivityForResult(i, REQ_TONE_FILE); } catch (Exception ignored) { }
+            });
+        }
 
         @JavascriptInterface
         public void stopBell() { Ringer.stop(MainActivity.this); }

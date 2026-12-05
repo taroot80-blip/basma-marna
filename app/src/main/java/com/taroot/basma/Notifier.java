@@ -18,6 +18,7 @@ final class Notifier {
     static final String CH_ALERT = "basma_alert";
     static final String CH_DETECT = "basma_detect";
     static final String CH_WATCH = "basma_watch";
+    static final String CH_QUIET = "basma_quiet";
     static final int ID_PRES = 101, ID_PRES_LAST = 102, ID_OUT = 103, ID_DETECT = 104, ID_WATCH = 7, ID_IN_SOON = 105, ID_IN_LAST = 106;
     static final String MOE = "com.moe.moemobileapp";
 
@@ -43,7 +44,11 @@ final class Notifier {
         NotificationChannel w = new NotificationChannel(CH_WATCH, "الترقّب", NotificationManager.IMPORTANCE_MIN);
         w.setDescription("يظهر أثناء نوافذ البصمة فقط");
         w.setShowBadge(false);
-        nm.createNotificationChannels(Arrays.asList(a, d, w));
+        NotificationChannel q = new NotificationChannel(CH_QUIET, "تنبيهات البصمة (الجرس مُطفأ)", NotificationManager.IMPORTANCE_DEFAULT);
+        q.setDescription("تنبيه صامت بلا صوت ولا اهتزاز حين تطفئ الجرس كليًا");
+        q.setSound(null, null);
+        q.enableVibration(false);
+        nm.createNotificationChannels(Arrays.asList(a, d, w, q));
     }
 
     static PendingIntent openApp(Context c) {
@@ -99,7 +104,7 @@ final class Notifier {
                 title = "اقترب وقت بصمة التواجد";
                 body = "تُفتح بصمة التواجد " + Store.fmt(t) + ". توجّه إلى البصمة.";
         }
-        Notification.Builder b = new Notification.Builder(c, CH_ALERT)
+        Notification.Builder b = new Notification.Builder(c, Ringer.off(c) ? CH_QUIET : CH_ALERT)
                 .setSmallIcon(R.drawable.ic_stat)
                 .setColor(0xFFF2B632)
                 .setContentTitle(title)
@@ -113,9 +118,9 @@ final class Notifier {
                 .setAutoCancel(false)
                 .setOngoing(Ringer.enabled(c))
                 .setTimeoutAfter(20 * 60 * 1000L)
-                .setFullScreenIntent(openApp(c), true)
-                .setContentIntent(openApp(c))
+                                .setContentIntent(openApp(c))
                 .addAction(act(c, "افتح تطبيق الوزارة", openMoe(c)));
+        if (!Ringer.off(c)) b.setFullScreenIntent(openApp(c), true);
         if (kind.startsWith("in")) b.addAction(act(c, "بصمتُ الحضور الآن", action(c, AlarmReceiver.ACT_IN, 74)));
         else if (kind.startsWith("pres")) b.addAction(act(c, "بصمتُ التواجد", action(c, AlarmReceiver.ACT_PRES, 71)));
         else b.addAction(act(c, "بصمتُ الانصراف", action(c, AlarmReceiver.ACT_OUT, 72)));

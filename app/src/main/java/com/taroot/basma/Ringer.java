@@ -26,7 +26,12 @@ final class Ringer {
     private Ringer() { }
 
     static boolean enabled(Context c) {
-        return Store.cfg(c).optBoolean("loudBell", true);
+        return Store.cfg(c).optBoolean("loudBell", true) && !off(c);
+    }
+
+    /** الجرس مُطفأ كليًا: لا رنين ولا اهتزاز ولا صوت إشعار، ولو كان التطبيق في الخلفية. */
+    static boolean off(Context c) {
+        return Store.cfg(c).optBoolean("bellOff", false);
     }
 
     /** جرس التنبيه الحقيقي: يرن بلا توقف حتى تُسجَّل البصمة، أو حتى حدّ أقصى للسلامة. */
@@ -64,7 +69,11 @@ final class Ringer {
                 am.setStreamVolume(AudioManager.STREAM_ALARM, am.getStreamMaxVolume(AudioManager.STREAM_ALARM), 0);
             }
         } catch (Exception ignored) { savedVol = -1; }
-        Uri u = RingtoneManager.getActualDefaultRingtoneUri(app, RingtoneManager.TYPE_ALARM);
+        String pick = Store.cfg(app).optString("toneUri", "");
+        Uri u = null;
+        if ("app".equals(pick)) u = Uri.parse("android.resource://" + app.getPackageName() + "/" + R.raw.chime);
+        else if (!pick.isEmpty()) u = Uri.parse(pick);
+        if (u == null) u = RingtoneManager.getActualDefaultRingtoneUri(app, RingtoneManager.TYPE_ALARM);
         if (u == null) u = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
         if (u == null) u = Uri.parse("android.resource://" + app.getPackageName() + "/" + R.raw.chime);
         try {
