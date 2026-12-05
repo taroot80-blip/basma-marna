@@ -1,7 +1,7 @@
 name: بناء التطبيق
 on:
   push:
-    branches: [main]
+    branches: [trial]
   workflow_dispatch:
 permissions:
   contents: write
@@ -32,6 +32,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete latest --yes --cleanup-tag 2>/dev/null || true
-          gh release create latest out/basma.apk --title "بصمتي المرنة — أحدث نسخة" \
-            --notes "نسخة أندرويد للتجربة. ثبّت basma.apk على هاتفك." --latest
+          cp out/basma.apk out/basma-trial.apk
+          gh release delete trial --yes --cleanup-tag 2>/dev/null || true
+          gh release create trial out/basma-trial.apk --target trial --title "بصمتي المرنة — نسخة تجريبية حتى 10/12/2026" \
+            --notes "نسخة تجريبية تعمل حتى الخميس 10/12/2026 الساعة 3:00 م." --latest=false

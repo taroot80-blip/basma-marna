@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">بصمتي المرنة</string>
+    <string name="app_name">بصمتي (تجريبي)</string>
     <string name="bio_desc">يستشعر «بصمتي المرنة» ظهور نافذة البصمة داخل تطبيق وزارة التربية فقط، فيسجّل وقت البصمة الثانية (أخذ الصورة) أو الثالثة في خانتها: الحضور أو التواجد أو الانصراف. لا يقرأ أي تطبيق آخر، ولا يرسل شيئًا خارج الهاتف.</string>
     <string name="bio_label">استشعار بصمة الوزارة</string>
 </resources>

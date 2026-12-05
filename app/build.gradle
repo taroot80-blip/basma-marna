@@ -6,7 +6,7 @@ android {
     namespace 'com.taroot.basma'
     compileSdk 36
     defaultConfig {
-        applicationId 'org.daralemaam.basma'
+        applicationId 'org.daralemaam.basma.trial'
         minSdk 26
         targetSdk 36
         versionCode 45

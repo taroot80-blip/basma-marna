@@ -720,7 +720,7 @@ document.addEventListener("DOMContentLoaded",basmaPaintTheme);
   <div class="hero"><div class="tools t1"><button class="iconbtn about" id="aboutBtn" aria-label="حول التطبيق">🔘 حول</button></div><div class="tools"><button class="iconbtn" id="sndBtn" aria-label="الأصوات"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="w" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/><path class="x" d="m16 9 6 6m0-6-6 6" style="display:none"/></svg></button>
     <button class="iconbtn" id="bellBtn" aria-label="تفعيل الإشعارات">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/><path class="bx" d="M3 3l18 18" style="display:none"/></svg>
-    </button></div><h1>بصمتي المرنة</h1><p>الحضور · التواجد · الانصراف — لمعلمي وزارة التربية وإدارييها</p><button class="iconbtn testBtn corner cR" id="testBtn" aria-label="نظام الاحتساب" title="نظام الاحتساب">⚡</button><small class="disc">تطبيق مستقل للمساعدة، غير تابع لوزارة التربية</small><button class="iconbtn themeBtn corner cL" id="themeBtn" aria-label="التحويل إلى الوضع الداكن">🔘 🌙</button></div>
+    </button></div><h1>بصمتي المرنة</h1><p>الحضور · التواجد · الانصراف — لمعلمي وزارة التربية وإدارييها</p><button class="iconbtn testBtn corner cR" id="testBtn" aria-label="نظام الاحتساب" title="نظام الاحتساب">⚡</button><small class="disc">نسخة تجريبية · تعمل حتى الخميس 10/12/2026 الساعة 3:00 م</small><button class="iconbtn themeBtn corner cL" id="themeBtn" aria-label="التحويل إلى الوضع الداكن">🔘 🌙</button></div>
   <header class="id">
     <button class="avatar" id="avBtn" aria-label="اختر صورتك"><span id="avIn"></span></button><input type="file" id="avFile" accept="image/*" hidden>
     <div class="who">
@@ -1667,5 +1667,9 @@ const start=(location.hash||"#today").slice(1);go(views[start]?start:"today");
 setTimeout(()=>document.getElementById("splash").classList.add("off"),600);
 })();
 </script>
+<div id="trialOver" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(11,8,5,.96);color:#f6ead2;place-items:center;text-align:center;padding:24px;font-family:Tajawal,system-ui,sans-serif">
+<div style="max-width:340px"><div style="font-size:54px">⏳</div><h2 style="color:#F2B632;margin:8px 0">انتهت المدة التجريبية</h2>
+<p style="line-height:1.9;margin:0">انتهت مدة النسخة التجريبية من «بصمتي المرنة» يوم الخميس 10/12/2026 الساعة 3:00 م، فتوقّفت التنبيهات والأزرار.<br>للحصول على النسخة الكاملة راسل المصمم: taroot80@gmail.com</p></div></div>
+<script>(function(){const END=Date.UTC(2026,11,10,12,0,0);function chk(){if(Date.now()>=END){const o=document.getElementById("trialOver");o.style.display="grid";try{window.Native&&Native.stopBell&&Native.stopBell()}catch(e){}return true}return false}if(!chk())setInterval(chk,30000)})();</script>
 </body>
 </html>

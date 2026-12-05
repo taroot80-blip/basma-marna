@@ -75,6 +75,7 @@ final class Scheduler {
         AlarmManager am = c.getSystemService(AlarmManager.class);
         for (int id : ALERT_IDS) am.cancel(pi(c, ACT_ALERT, id, null, 0, 0));
         for (int id : WATCH_IDS) am.cancel(pi(c, ACT_WATCH, id, null, 0, 0));
+        if (Trial.over()) { WatchService.stop(c); Edge.hide(c); return; }
 
         JSONObject cfg = Store.cfg(c);
         JSONObject d = Store.day(c, Store.today());

@@ -89,7 +89,7 @@ public class WatchService extends Service {
                 open = false;
                 onSession(openTs, closeTs);
             }
-            if (now > until) {
+            if (now > until || Trial.over()) {
                 // 3:00 م: يخمد كل شيء مع انطفاء الأزرار.
                 finish();
                 return;

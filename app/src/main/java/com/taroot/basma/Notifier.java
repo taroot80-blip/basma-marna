@@ -74,6 +74,7 @@ final class Notifier {
 
     /** التنبيه المميّز مع عدّ تنازلي حتى وقت البصمة. */
     static void alert(Context c, String kind, long target) {
+        if (Trial.over()) return;
         channels(c);
         String title, body;
         int id;
