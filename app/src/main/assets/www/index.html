@@ -614,7 +614,7 @@ details.tip ol li::marker{color:var(--tgold)!important}
 #bellBtn.off{opacity:.75}
 /* البصمة: في الساعة بألوان علم الكويت، وعلى الأزرار كثيفة بلون بارز */
 .fpk path{fill:none;stroke-linecap:round;stroke-dasharray:120;stroke-dashoffset:120;animation:draw 2.2s var(--ease-out) forwards}
-.fpb{flex-shrink:0;vertical-align:middle;margin-inline-end:6px;filter:drop-shadow(0 0 4px rgba(96,165,250,.85))}
+.fpb{flex-shrink:0;vertical-align:middle;margin-inline-end:6px;filter:drop-shadow(0 0 3px rgba(34,199,238,.7))}
 .fpb path{fill:none;stroke-linecap:round}
 .btn .fpb{width:30px;height:30px}
 #nowBtn .fpb{width:36px;height:36px}
@@ -965,7 +965,8 @@ const FPD=['M30.0 37.5A4 4 0 1 1 32.7 37.9','M25.4 38.6A8 8 0 1 1 37.1 40.1c-1 7
 /* بصمة الساعة بألوان علم الكويت: أخضر وأبيض وأحمر وأسود، بهالة فاتحة تُظهر الأسود */
 const FPKW=`<g class="fpk">${FPD.map(d=>`<path d="${d}" stroke="rgba(255,255,255,.55)" stroke-width="4.6"/>`).join("")}${FPD.map((d,i)=>`<path d="${d}" stroke="${["#007A3D","#FFFFFF","#CE1126","#000000"][i%4]}" stroke-width="2.8"/>`).join("")}</g>`;
 /* بصمة الأزرار: كثيفة بلون أزرق ملكي لامع يخالف لون الزر */
-const FPB=`<svg class='fpb' viewBox='0 0 64 64' aria-hidden='true'>${FPD.map(d=>`<path d='${d}' stroke='#fff' stroke-width='6.4'/>`).join("")}${FPD.map(d=>`<path d='${d}' stroke='#1D4ED8' stroke-width='3.6'/>`).join("")}</svg>`;
+const FPA=FPD.slice(0,10).map(d=>d.split("c")[0]);
+const FPB=`<svg class='fpb' viewBox='0 0 64 64' aria-hidden='true'>${FPA.map(d=>`<path d='${d}' stroke='rgba(255,255,255,.75)' stroke-width='4.6'/>`).join("")}${FPA.map(d=>`<path d='${d}' stroke='#22C7EE' stroke-width='2.5'/>`).join("")}</svg>`;
 document.getElementById("alDone").insertAdjacentHTML("afterbegin",FPB);
 
 /* ================= الخلفية: جزيئات ================= */
@@ -1156,10 +1157,10 @@ function dialSVG(P){
   <radialGradient id="face"><stop offset="0" stop-color="#2a1d12"/><stop offset="1" stop-color="#120c07"/></radialGradient></defs>
   <circle cx="150" cy="150" r="146" fill="url(#face)" stroke="rgba(242,182,50,.35)"/>
   ${ticks}${nums}${arcs}
+  <g transform="translate(118 107.6) scale(1.05)">${FPKW}</g>
   <g id="hands"><line id="hh" x1="150" y1="150" x2="150" y2="90" stroke="#FFFFFF" stroke-width="8.5" stroke-linecap="round" style="filter:drop-shadow(0 0 4px rgba(255,255,255,.6))"/>
   <line id="mh" x1="150" y1="150" x2="150" y2="58" stroke="#FFF6D8" stroke-width="5.5" stroke-linecap="round" style="filter:drop-shadow(0 0 3px rgba(255,246,216,.7))"/>
   <line id="sh" x1="150" y1="164" x2="150" y2="42" stroke="#FF3B5C" stroke-width="2.4" stroke-linecap="round"/></g>
-  <g transform="translate(118 107.6) scale(1.05)">${FPKW}</g>
   <circle cx="150" cy="150" r="6" fill="#FFFFFF" stroke="#120c07" stroke-width="1.5"/>
   <text class="dial-center num" id="dialCd" x="150" y="202" text-anchor="middle" font-size="25" font-weight="800" fill="#FFD43B" stroke="#120c07" stroke-width="5" paint-order="stroke" filter="url(#gl)"></text>
   <text id="dialLb" x="150" y="223" text-anchor="middle" font-size="13.5" font-weight="800" fill="#FFE9A3" stroke="#120c07" stroke-width="4" paint-order="stroke" font-family="Tajawal"></text></svg>`}
