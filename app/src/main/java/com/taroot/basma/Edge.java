@@ -36,7 +36,7 @@ final class Edge {
     static boolean canDraw(Context c) { return Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(c); }
 
     /** النتوء مسموح: مفعّل ومعه إذن الظهور فوق التطبيقات. */
-    static boolean allowed(Context c) { return enabled(c) && canDraw(c); }
+    static boolean allowed(Context c) { return enabled(c) && canDraw(c) && !Trial.over(); }
 
     /** يشغّل خدمة النتوء أو يوقفها بحسب الإعداد. */
     static void start(Context c) {
