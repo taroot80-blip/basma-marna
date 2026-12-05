@@ -18,6 +18,11 @@ public class AlarmReceiver extends BroadcastReceiver {
         if (ACT_IN.equals(a) || ACT_PRES.equals(a) || ACT_OUT.equals(a)) Notifier.doneAlerts(c);
         if (a == null) return;
         if (Intent.ACTION_BOOT_COMPLETED.equals(a) || Intent.ACTION_MY_PACKAGE_REPLACED.equals(a)) Edge.start(c);
+        if (Edge.ACT_SHOW.equals(a)) {
+            Store.prefs(c).edit().remove("edgeHide").apply();
+            Edge.sync(c);
+            return;
+        }
         switch (a) {
             case Scheduler.ACT_ALERT:
                 String kind = intent.getStringExtra("kind");

@@ -30,10 +30,11 @@ public class EdgeService extends Service {
                 .setSmallIcon(R.drawable.ic_stat)
                 .setColor(0xFFF2B632)
                 .setContentTitle("نتوء «بصمتي» على حافة الشاشة")
-                .setContentText("اضغط النتوء لفتح التطبيق، أو أطفئه من «اللوائح»")
+                .setContentText("إن أخفيته بالضغط الطويل فاضغط «أظهر النتوء» هنا")
                 .setOngoing(true)
                 .setShowWhen(false)
                 .setContentIntent(Notifier.openApp(this))
+                .addAction(Notifier.act(this, "أظهر النتوء", Edge.showIntent(this)))
                 .build();
         try {
             if (Build.VERSION.SDK_INT >= 34) startForeground(ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);

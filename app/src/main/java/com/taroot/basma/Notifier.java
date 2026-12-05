@@ -68,7 +68,7 @@ final class Notifier {
         return PendingIntent.getBroadcast(c, code, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
-    private static Notification.Action act(Context c, String title, PendingIntent pi) {
+    static Notification.Action act(Context c, String title, PendingIntent pi) {
         return new Notification.Action.Builder(Icon.createWithResource(c, R.drawable.ic_stat), title, pi).build();
     }
 

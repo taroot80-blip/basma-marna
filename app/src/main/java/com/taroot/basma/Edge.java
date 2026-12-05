@@ -30,6 +30,14 @@ final class Edge {
 
     private static TabView view;
     private static boolean appVisible, testing;
+    static final String ACT_SHOW = "com.taroot.basma.EDGE_SHOW";
+
+    /** زر «أظهر النتوء» في إشعار النتوء: يعيده بعد إخفائه بالضغط الطويل. */
+    static android.app.PendingIntent showIntent(Context c) {
+        Intent i = new Intent(c, AlarmReceiver.class).setAction(ACT_SHOW);
+        return android.app.PendingIntent.getBroadcast(c, 95, i,
+                android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE);
+    }
     static String lastErr = "";
 
     /** «always» دائم الظهور، أو «duty» في وقت التفعيل فقط (6:00 ص – 3:00 م في أيام الدوام، أو دائمًا مع نظام الاحتساب). */
@@ -107,7 +115,7 @@ final class Edge {
             float downY; int startY; long downT; boolean moved;
             final Runnable longPress = () -> {
                 Store.prefs(c).edit().putString("edgeHide", Store.today()).apply();
-                Toast.makeText(c, "أُخفي نتوء «بصمتي» بقية اليوم", Toast.LENGTH_SHORT).show();
+                Toast.makeText(c, "أُخفي النتوء بقية اليوم. لإعادته: اسحب شريط الإشعارات واضغط «أظهر النتوء»", Toast.LENGTH_LONG).show();
                 hide(c);
             };
             @Override
